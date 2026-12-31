@@ -1,0 +1,51 @@
+# main 브랜치에 올릴 때마다 GitHub Pages 에 자동으로 배포합니다. 설정 방법은 SETUP.md 8번.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_KEY }}
+    steps:
+      - name: 키 3개가 있는지 확인
+        run: |
+          missing=0
+          for k in VITE_GOOGLE_MAPS_KEY VITE_SUPABASE_URL VITE_SUPABASE_KEY; do
+            if [ -z "${!k}" ]; then echo "::error::Secrets 에 $k 가 없어요. SETUP.md 8번을 확인해 주세요."; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm ci
+      - run: npm run build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
