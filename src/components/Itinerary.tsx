@@ -1,19 +1,21 @@
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, MapPin, Navigation, Pencil, Plus, Search, Sparkles } from 'lucide-react'
+import { GripVertical, Map as MapIcon, MapPin, Navigation, Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { backend } from '../lib/backend'
 import { dayCount, dayLabel } from '../lib/dates'
-import { directionsUrl, meters, minutes, pathLength, shortestOrder, type Mode } from '../lib/geo'
+import { directionsUrl, meters, minutes, pathLength, placeUrl, shortestOrder, type Mode } from '../lib/geo'
 import { fetchLegs, hasGoogle, knownLegs, searchPlaces, type Found, type Leg } from '../lib/google'
+import { kindIcon, kindLabel, kindsIn } from '../lib/kinds'
 import type { Bundle, Place } from '../lib/types'
+import { KindPicker } from './KindPicker'
 import { MapView } from './MapView'
 import type { RoomProps } from './Room'
 import { confirm, Dialog, Form, text, toastError } from './ui'
 
-// 지하철 노선처럼 날마다 다른 색
-const LINES = '#064700b1'
+// 핀과 동선 색
+const LINES = '#47703f'
 const MODES: { id: Mode; label: string }[] = [
   { id: 'WALKING', label: '도보' }, { id: 'TRANSIT', label: '대중교통' }, { id: 'DRIVING', label: '자동차' },
 ]
@@ -42,6 +44,8 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null)
   const [editing, setEditing] = useState<Place | null>(null)
+  const [kind, setKind] = useState('')
+  const kinds = kindsIn(data.places)
   const [dragging, setDragging] = useState(false)
   const [legNote, setLegNote] = useState('')
   const [, redraw] = useState(0)
@@ -89,8 +93,8 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
   }
 
   const nextPosition = (d: number) => Math.max(0, ...data.places.filter((p) => p.day === d).map((p) => p.position)) + 1
-  const add = async (found: Found, toDay: number, note = '') => {
-    const ok = await act(() => backend.addPlace(room.id, { ...found, day: toDay, note }, nextPosition(toDay)))
+  const add = async (found: Found, toDay: number, kind: string, note = '') => {
+    const ok = await act(() => backend.addPlace(room.id, { ...found, day: toDay, note, ...(kind && { kind }) }, nextPosition(toDay)))
     if (ok) setDay(toDay)
     return ok
   }
@@ -110,7 +114,7 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
     <>
       <div className="map-area">
         <MapView places={places} fallback={near} color={LINES} selected={selected} onSelect={select}
-          picking={picking} onPick={(lat, lng) => { setPicking(false); setPicked({ lat, lng }) }} />
+          picking={picking} onPick={(lat, lng) => { setPicking(false); setKind(''); setPicked({ lat, lng }) }} />
         {picking && <div className="pick-bar">지도에서 추가할 곳을 누르세요<button className="btn small" onClick={() => setPicking(false)}>취소</button></div>}
       </div>
 
@@ -131,7 +135,7 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
               </div>
               <div className="row">
                 <p className="grow total"><strong>{meters(sum)}</strong> {allReal ? '총 이동거리' : legs.some((l) => l.real) ? '일부 구간은 직선거리' : '직선거리 합계'}</p>
-                {places.length > 2 && <button className="btn small" onClick={suggest}><Sparkles size={15} />짧은 순서 추천</button>}
+                {places.length > 2 && <button className="link-btn" onClick={suggest}>짧은 순서 추천</button>}
               </div>
               {legNote && <p className="hint">{legNote}</p>}
             </div>
@@ -143,7 +147,7 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
               <ol className="stops" data-dragging={dragging}>
                 {places.map((p, i) => (
                   <Stop key={p.id} place={p} n={i + 1} leg={legs[i]} mode={mode} selected={p.id === selected}
-                    onFocus={() => setSelected(p.id)} onEdit={() => setEditing(p)} />
+                    onFocus={() => setSelected(p.id)} onEdit={() => { setKind(p.kind ?? ''); setEditing(p) }} />
                 ))}
               </ol>
             </SortableContext>
@@ -152,16 +156,17 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
         </section>
       )}
 
-      {adding && <AddPlace day={day} days={days} start={room.start_date} near={near} onAdd={add} onClose={() => setAdding(false)}
+      {adding && <AddPlace day={day} days={days} start={room.start_date} near={near} kinds={kinds} onAdd={add} onClose={() => setAdding(false)}
         onPick={() => { setAdding(false); setPicking(true) }} />}
 
       {picked && (
         <Dialog title={`Day ${day}에 추가`} onClose={() => setPicked(null)}>
           <Form onSubmit={async (d) => {
-            const ok = await add({ name: text(d, 'name'), address: `${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)}`, ...picked, google_place_id: null }, day, text(d, 'note'))
+            const ok = await add({ name: text(d, 'name'), address: `${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)}`, ...picked, google_place_id: null }, day, kind, text(d, 'note'))
             if (ok) setPicked(null)
           }}>
             <label>장소 이름<input name="name" required maxLength={120} autoFocus placeholder="예: 숙소" /></label>
+            <KindPicker kinds={kinds} value={kind} onChange={setKind} />
             <label>한 줄 메모<input name="note" maxLength={500} /></label>
             <button className="btn primary big">추가</button>
           </Form>
@@ -172,10 +177,11 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
         <Dialog title="장소 수정" onClose={() => setEditing(null)}>
           <Form onSubmit={async (d) => {
             const to = Number(text(d, 'day'))
-            const patch = { name: text(d, 'name'), note: text(d, 'note'), ...(to !== editing.day && { day: to, position: nextPosition(to) }) }
+            const patch = { name: text(d, 'name'), note: text(d, 'note'), ...(kind !== (editing.kind ?? '') && { kind }), ...(to !== editing.day && { day: to, position: nextPosition(to) }) }
             if (await act(() => backend.updatePlace(room.id, editing.id, patch))) setEditing(null)
           }}>
             <label>장소 이름<input name="name" required maxLength={120} defaultValue={editing.name} /></label>
+            <KindPicker kinds={kinds} value={kind} onChange={setKind} />
             <label>한 줄 메모<input name="note" maxLength={500} defaultValue={editing.note} placeholder="예: 11시 예약" /></label>
             <DaySelect days={days} start={room.start_date} value={editing.day} />
             <button className="btn primary big">저장</button>
@@ -208,11 +214,12 @@ function Stop({ place, n, leg, mode, selected, onFocus, onEdit }: {
       <button className="stop-no" onClick={onFocus} aria-label={`${place.name} 지도에서 보기`}>{n}</button>
       <div className="stop-main">
         <a href={directionsUrl(place, mode)} target="_blank" rel="noreferrer" className="stop-link">
-          <strong>{place.name}</strong>
+          <strong>{place.kind && <span role="img" aria-label={kindLabel(place.kind)}>{kindIcon(place.kind)} </span>}{place.name}</strong>
           <span className="addr">{place.address}</span>
           {place.note && <span className="note">{place.note}</span>}
           <span className="go"><Navigation size={13} aria-hidden />현 위치에서 길찾기</span>
         </a>
+        <a href={placeUrl(place)} target="_blank" rel="noreferrer" className="icon-btn" title="구글맵에서 보기" aria-label={`${place.name} 구글맵에서 보기`}><MapIcon size={17} /></a>
         <button className="icon-btn" onClick={onEdit} aria-label={`${place.name} 수정`}><Pencil size={17} /></button>
         <button className="icon-btn grip" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`${place.name} 순서 바꾸기`}><GripVertical size={19} /></button>
       </div>
@@ -221,11 +228,12 @@ function Stop({ place, n, leg, mode, selected, onFocus, onEdit }: {
   )
 }
 
-function AddPlace({ day, days, start, near, onAdd, onPick, onClose }: {
-  day: number; days: number[]; start: string; near?: Place
-  onAdd: (f: Found, day: number) => Promise<boolean>; onPick: () => void; onClose: () => void
+function AddPlace({ day, days, start, near, kinds, onAdd, onPick, onClose }: {
+  day: number; days: number[]; start: string; near?: Place; kinds: string[]
+  onAdd: (f: Found, day: number, kind: string) => Promise<boolean>; onPick: () => void; onClose: () => void
 }) {
   const [results, setResults] = useState<Found[] | null>(null)
+  const [kind, setKind] = useState('')
   const [to, setTo] = useState(day)
   const [busy, setBusy] = useState(false)
   const last = useRef('')
@@ -252,16 +260,20 @@ function AddPlace({ day, days, start, near, onAdd, onPick, onClose }: {
       </Form>
       {results?.length === 0 && <p className="empty">찾은 장소가 없어요. 도시 이름을 붙이거나 현지어로 검색해 보세요.</p>}
       {results && results.length > 0 && (
+        <>
+        <KindPicker kinds={kinds} value={kind} onChange={setKind} />
+        <p className="hint">추가할 곳을 누르세요.</p>
         <ul className="results">
           {results.map((r, i) => (
             <li key={r.google_place_id ?? i}>
               <button disabled={busy} onClick={async () => {
                 setBusy(true)
-                try { if (await onAdd(r, to)) onClose() } catch (e) { toastError(e) } finally { setBusy(false) }
+                try { if (await onAdd(r, to, kind)) onClose() } catch (e) { toastError(e) } finally { setBusy(false) }
               }}><MapPin size={18} aria-hidden /><span><strong>{r.name}</strong><small>{r.address}</small></span><Plus size={18} aria-hidden /></button>
             </li>
           ))}
         </ul>
+        </>
       )}
       {hasGoogle && to === day && <button className="btn" onClick={onPick}><MapPin size={16} />지도에서 직접 찍기</button>}
     </Dialog>

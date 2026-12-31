@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { authFailure, hasGoogle, loadGoogle } from '../lib/google'
+import { kindIcon, kindLabel } from '../lib/kinds'
 import type { Place } from '../lib/types'
 
 interface Props {
@@ -13,17 +14,15 @@ interface Props {
   onPick: (lat: number, lng: number) => void
 }
 
-// 도로와 지역 이름만 남긴 간결한 지도
+// 가게·역 이름은 보이되 색은 차분한 지도
 const STYLE: google.maps.MapTypeStyle[] = [
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#dcebdd' }] },
-  { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#cfdfc0' }] },
   { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-  { featureType: 'landscape', stylers: [{ color: '#f3f5f7' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#c9dcea' }] },
+  { featureType: 'landscape', stylers: [{ color: '#f0f3e8' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#b9d6d8' }] },
   { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#e3e7ec' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#66717f' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#e2e4d3' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#5f6b58' }] },
   { elementType: 'labels.text.stroke', stylers: [{ color: '#ffffff' }] },
 ]
 
@@ -31,13 +30,16 @@ export function MapView(props: Props) {
   return hasGoogle ? <GoogleMap {...props} /> : <SketchMap {...props} />
 }
 
+const pinLabel = (p: Place, n: number) => [`${n}번`, kindLabel(p.kind), p.name].filter(Boolean).join(' ')
+
 function pinElement(p: Place, n: number, on: boolean, onSelect: (id: string) => void) {
   const el = document.createElement('button')
   el.type = 'button'
   el.className = 'pin'
   el.textContent = String(n)
   el.title = p.name
-  el.setAttribute('aria-label', `${n}번 ${p.name}`)
+  el.setAttribute('aria-label', pinLabel(p, n))
+  if (p.kind) el.dataset.icon = kindIcon(p.kind)
   el.setAttribute('aria-pressed', String(on))
   el.addEventListener('click', (e) => { e.stopPropagation(); onSelect(p.id) })
   return el
@@ -149,7 +151,7 @@ function SketchMap({ places, color, selected, onSelect }: Props) {
       </svg>
       {places.map((p, i) => (
         <button key={p.id} className="pin" style={{ left: `${at[i].x}%`, top: `${at[i].y}%` }} aria-pressed={p.id === selected}
-          aria-label={`${i + 1}번 ${p.name}`} title={p.name} onClick={() => onSelect(p.id)}>{i + 1}</button>
+          data-icon={kindIcon(p.kind) || undefined} aria-label={pinLabel(p, i + 1)} title={p.name} onClick={() => onSelect(p.id)}>{i + 1}</button>
       ))}
       <p className="map-note">약도예요. 구글 지도 키를 넣으면 실제 지도가 나와요.</p>
     </div>

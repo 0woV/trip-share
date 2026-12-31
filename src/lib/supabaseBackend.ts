@@ -9,8 +9,15 @@ function fail(error: { message: string } | null): void {
   if (m.includes('room_not_found')) throw new Error('초대코드에 맞는 방이 없어요. 코드를 다시 확인해 주세요.')
   if (/anonymous sign-ins are disabled/i.test(m))
     throw new Error('Supabase에서 익명 로그인이 꺼져 있어요. Authentication > Sign In / Providers 에서 "Allow anonymous sign-ins"를 켜 주세요.')
+  if (/'?kind'? column|column .*kind.* does not exist/i.test(m))
+    throw new Error('장소 종류를 저장할 칸이 아직 없어요. supabase/schema.sql 을 SQL Editor에서 한 번 더 실행해 주세요.')
   if (/could not find the (table|function)|does not exist|schema cache/i.test(m))
     throw new Error('Supabase에 테이블이 없어요. supabase/schema.sql 을 SQL Editor에서 실행해 주세요.')
+  if (/already (been )?registered|email.*exists/i.test(m)) throw new Error('이미 가입한 이메일이에요. 로그인해 주세요.')
+  if (/invalid login credentials/i.test(m)) throw new Error('이메일이나 비밀번호가 맞지 않아요.')
+  if (/email.*invalid|validate email/i.test(m)) throw new Error('이메일 주소를 다시 확인해 주세요.')
+  if (/password/i.test(m) && /weak|short|least|contain/i.test(m)) throw new Error('더 긴 비밀번호로 정해 주세요. 영문과 숫자를 섞으면 좋아요.')
+  if (/rate limit/i.test(m)) throw new Error('잠시 뒤 다시 시도해 주세요. 짧은 시간에 여러 번 요청했어요.')
   if (/fetch|network/i.test(m)) throw new Error('인터넷 연결을 확인한 뒤 다시 시도해 주세요.')
   if (/row-level security|permission denied/i.test(m)) throw new Error('이 방에 대한 권한이 없어요. 초대 링크로 다시 들어와 주세요.')
   if (/exceeded the maximum allowed size/i.test(m)) throw new Error('파일이 너무 커요. 20MB 이하만 올릴 수 있어요.')
@@ -44,6 +51,48 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     init() {
       ready ??= signIn().catch((e) => { ready = null; throw e })
       return ready
+    },
+    async email() {
+      const { data } = await sb.auth.getSession()
+      return data.session?.user.email || null
+    },
+    async signUp(email, password) {
+      // 확인 메일이 켜져 있으면 무료 메일 발송 제한 때문에 친구들이 가입을 끝낼 수 없습니다.
+      const settings = await fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key } }).then((r) => r.json())
+      if (!settings.mailer_autoconfirm)
+        throw new Error('아직 회원가입을 받을 수 없어요. Supabase의 Authentication > Sign In / Providers > Email 에서 "Confirm email"을 꺼 주세요.')
+      fail((await sb.auth.updateUser({ email, password })).error)
+      fail((await sb.auth.refreshSession()).error)
+    },
+    async signIn(email, password) {
+      // 옮기기가 끝날 때까지 지금 계정을 유지해야 하므로 따로 로그인합니다.
+      const next = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'trip-login' } })
+      const { data: login, error } = await next.auth.signInWithPassword({ email, password })
+      fail(error)
+      const { data: now } = await sb.auth.getSession()
+      const old = now.session?.user
+      if (old?.is_anonymous && old.id !== login.user!.id) {
+        const [rooms, names, joined] = await Promise.all([
+          sb.from('rooms').select('id, code'),
+          sb.from('members').select('room_id, nickname').eq('user_id', old.id),
+          next.from('rooms').select('id'),
+        ])
+        for (const r of [rooms, names, joined]) fail(r.error)
+        for (const room of rooms.data!) {
+          if (joined.data!.some((r) => r.id === room.id)) continue
+          const nickname = names.data!.find((n) => n.room_id === room.id)?.nickname ?? '나'
+          fail((await next.rpc('join_room', { p_code: room.code, p_nickname: nickname })).error)
+        }
+        // 새 계정이 모두 들어간 뒤에만 예전 이름을 멤버 목록에서 뺍니다.
+        if (rooms.data!.length) fail((await sb.from('members').delete().eq('user_id', old.id)).error)
+      }
+      const { access_token, refresh_token } = login.session!
+      fail((await sb.auth.setSession({ access_token, refresh_token })).error)
+      ready = Promise.resolve(login.user!.id)
+    },
+    async signOut() {
+      fail((await sb.auth.signOut({ scope: 'local' })).error)
+      ready = null
     },
     async myRooms() {
       const { data, error } = await sb.from('rooms').select('*').order('start_date', { ascending: false })

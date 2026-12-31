@@ -91,9 +91,19 @@ function exactOrder<T extends Point>(items: T[]): T[] {
   return [items[0], ...order]
 }
 
+/** 검색으로 추가한 곳은 가게 이름으로, 지도에서 직접 찍은 곳은 좌표로 넘깁니다. */
+const placeText = (p: Place) => p.google_place_id ? [p.name, p.address].filter(Boolean).join(', ') : `${p.lat},${p.lng}`
+
+/** 구글맵에서 그 장소의 정보 화면을 엽니다. */
+export function placeUrl(p: Place): string {
+  const q = new URLSearchParams({ api: '1', query: placeText(p) })
+  if (p.google_place_id) q.set('query_place_id', p.google_place_id)
+  return `https://www.google.com/maps/search/?${q}`
+}
+
 /** 출발지를 비워 두면 구글맵이 현 위치에서 출발하는 길찾기를 엽니다. 휴대폰에서는 앱이 열립니다. */
 export function directionsUrl(p: Place, mode: Mode): string {
-  const q = new URLSearchParams({ api: '1', destination: `${p.lat},${p.lng}`, travelmode: mode.toLowerCase() })
+  const q = new URLSearchParams({ api: '1', destination: placeText(p), travelmode: mode.toLowerCase() })
   if (p.google_place_id) q.set('destination_place_id', p.google_place_id)
   return `https://www.google.com/maps/dir/?${q}`
 }

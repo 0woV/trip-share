@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react'
 import { backend } from '../lib/backend'
 import { dayCount, rangeLabel, today } from '../lib/dates'
 import type { Room } from '../lib/types'
+import type { AccountInfo } from './Account'
+import { Scene } from './Scene'
 import { Form, text, toastError } from './ui'
 
 const NICK = 'trip-nickname'
 
-export function Home({ invite, onOpen }: { invite: string | null; onOpen: (roomId: string) => void }) {
+export function Home({ invite, account, onOpen }: { account: AccountInfo; invite: string | null; onOpen: (roomId: string) => void }) {
   const [rooms, setRooms] = useState<Room[] | null>(null)
   const [mode, setMode] = useState<'create' | 'join'>(invite ? 'join' : 'create')
   const [start, setStart] = useState(today(14))
@@ -30,13 +32,18 @@ export function Home({ invite, onOpen }: { invite: string | null; onOpen: (roomI
 
   return (
     <main className="home">
-      <header>
-        <h1>트랩</h1>
-        <p>일정, 메모, 티켓을 친구들과 한곳에서.</p>
+      <header className="hero">
+        <Scene />
+        <div>
+          <h1>트랩</h1>
+          <p>일정, 메모, 티켓을 친구들과 한곳에서.</p>
+        </div>
+        {!backend.demo && <button className="btn small" onClick={account.open}>{account.email ? '내 계정' : '로그인'}</button>}
       </header>
+      <div className="home-body">
       {backend.demo && <DemoNote />}
 
-      <section className="card">
+      <section className="start">
         {invite ? <h2>여행에 초대받았어요</h2> : (
           <div className="segment" role="group" aria-label="시작 방법">
             <button aria-pressed={mode === 'create'} onClick={() => setMode('create')}>새 여행 만들기</button>
@@ -78,8 +85,12 @@ export function Home({ invite, onOpen }: { invite: string | null; onOpen: (roomI
               </li>
             ))}
           </ul>
+          {!backend.demo && !account.email && (
+            <p className="guest">지금은 이 브라우저에만 연결돼 있어요. <button className="link-btn" onClick={account.open}>계정 만들기</button></p>
+          )}
         </section>
       )}
+      </div>
     </main>
   )
 }

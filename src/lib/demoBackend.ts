@@ -54,6 +54,10 @@ export function createDemoBackend(): Backend {
   return {
     demo: true,
     init: async () => ME,
+    email: async () => null,
+    signUp: async () => { throw new Error('데모 모드에서는 가입할 수 없어요.') },
+    signIn: async () => { throw new Error('데모 모드에서는 로그인할 수 없어요.') },
+    signOut: async () => {},
     myRooms: async () => db.map((b) => ({ ...b.room })),
     async createRoom(title, start_date, end_date, nickname) {
       const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n & 31]).join('')

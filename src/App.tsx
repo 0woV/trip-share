@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AccountDialog, type AccountInfo } from './components/Account'
 import { Home } from './components/Home'
 import { RoomView } from './components/Room'
 import { Overlays } from './components/ui'
@@ -11,14 +12,20 @@ const read = () => {
 
 export function App() {
   const [uid, setUid] = useState<string | null>(null)
+  const [email, setEmail] = useState<string | null>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [error, setError] = useState('')
   const [route, setRoute] = useState(read)
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     setError('')
-    backend.init().then(setUid, (e: Error) => setError(e.message))
+    try {
+      const id = await backend.init()
+      setEmail(await backend.email())
+      setUid(id)
+    } catch (e) { setError((e as Error).message) }
   }, [])
-  useEffect(start, [start])
+  useEffect(() => { void start() }, [start])
   useEffect(() => {
     const onPop = () => setRoute(read())
     addEventListener('popstate', onPop)
@@ -30,6 +37,8 @@ export function App() {
     setRoute(read())
   }, [])
 
+  const account: AccountInfo = { email, open: () => setAccountOpen(true) }
+
   return (
     <>
       {error ? (
@@ -37,10 +46,11 @@ export function App() {
       ) : !uid ? (
         <div className="center"><p>불러오는 중</p></div>
       ) : route.room ? (
-        <RoomView key={route.room} roomId={route.room} uid={uid} onExit={() => go(null)} />
+        <RoomView key={`${uid}${route.room}`} account={account} roomId={route.room} uid={uid} onExit={() => go(null)} />
       ) : (
-        <Home key={route.join} invite={route.join} onOpen={(id) => go(id, Boolean(route.join))} />
+        <Home key={`${uid}${route.join}`} account={account} invite={route.join} onOpen={(id) => go(id, Boolean(route.join))} />
       )}
+      {accountOpen && <AccountDialog email={email} onClose={() => setAccountOpen(false)} onChange={start} />}
       <Overlays />
     </>
   )

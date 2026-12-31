@@ -7,6 +7,8 @@ export interface Place {
   id: string; room_id: string; day: number; position: number
   name: string; address: string; lat: number; lng: number
   google_place_id: string | null; note: string
+  /** 예: "🍽️ 식당". 정하지 않았으면 비어 있습니다. */
+  kind?: string
 }
 export type NewPlace = Omit<Place, 'id' | 'room_id' | 'position'>
 export interface Memo {
@@ -26,6 +28,13 @@ export interface Backend {
   demo: boolean
   /** 로그인(익명)까지 마치고 내 사용자 ID를 돌려줍니다. */
   init(): Promise<string>
+  /** 로그인한 이메일. 가입하지 않고 쓰는 중이면 null */
+  email(): Promise<string | null>
+  /** 지금 쓰던 계정에 이메일과 비밀번호를 붙입니다. 사용자 ID와 여행이 그대로 유지됩니다. */
+  signUp(email: string, password: string): Promise<void>
+  /** 가입하지 않고 쓰던 여행이 있으면 로그인한 계정으로 옮깁니다. */
+  signIn(email: string, password: string): Promise<void>
+  signOut(): Promise<void>
   myRooms(): Promise<Room[]>
   createRoom(title: string, start: string, end: string, nickname: string): Promise<Room>
   joinRoom(code: string, nickname: string): Promise<Room>
@@ -35,7 +44,7 @@ export interface Backend {
   deleteRoom(roomId: string): Promise<void>
   leaveRoom(roomId: string): Promise<void>
   addPlace(roomId: string, place: NewPlace, position: number): Promise<void>
-  updatePlace(roomId: string, id: string, patch: Partial<Pick<Place, 'name' | 'note' | 'day' | 'position'>>): Promise<void>
+  updatePlace(roomId: string, id: string, patch: Partial<Pick<Place, 'name' | 'note' | 'kind' | 'day' | 'position'>>): Promise<void>
   deletePlace(roomId: string, id: string): Promise<void>
   reorder(roomId: string, day: number, ids: string[]): Promise<void>
   addMemo(roomId: string, body: string, author: string): Promise<void>

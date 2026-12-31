@@ -39,6 +39,9 @@ create table if not exists public.places (
   note text not null default '' check (char_length(note) <= 500),
   created_at timestamptz not null default now()
 );
+-- 장소 종류 (예: '🍽️ 식당'). 이미 만든 테이블에도 칸을 추가합니다.
+alter table public.places add column if not exists kind text not null default ''
+  check (char_length(kind) <= 40);
 create index if not exists places_room_idx on public.places(room_id, day, position);
 
 create table if not exists public.memos (

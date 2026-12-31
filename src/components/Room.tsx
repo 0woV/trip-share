@@ -1,8 +1,9 @@
-import { ArrowLeft, FolderOpen, Route, Settings, StickyNote, UserPlus } from 'lucide-react'
+import { ArrowLeft, FolderOpen, Route, Settings, StickyNote, UserPlus, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { backend } from '../lib/backend'
 import { dayCount, rangeLabel, today } from '../lib/dates'
 import type { Bundle } from '../lib/types'
+import type { AccountInfo } from './Account'
 import { Files } from './Files'
 import { DateRange, DemoNote } from './Home'
 import { Itinerary } from './Itinerary'
@@ -23,12 +24,13 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
-export function RoomView({ roomId, uid, onExit }: { roomId: string; uid: string; onExit: () => void }) {
+export function RoomView({ roomId, uid, account, onExit }: { account: AccountInfo; roomId: string; uid: string; onExit: () => void }) {
   const [data, setData] = useState<Bundle | null | undefined>()
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('plan')
   const [day, setDay] = useState(0)
   const [dialog, setDialog] = useState<'invite' | 'settings' | null>(null)
+  const [guestNote, setGuestNote] = useState(() => !localStorage.getItem('trip-guest-ok'))
   const seq = useRef(0)
 
   const refresh = useCallback(async () => {
@@ -95,7 +97,16 @@ export function RoomView({ roomId, uid, onExit }: { roomId: string; uid: string;
         <button className="btn small" onClick={() => setDialog('invite')}><UserPlus size={16} />초대 <span className="count">{data.members.length}</span></button>
         <button className="icon-btn" onClick={() => setDialog('settings')} aria-label="여행 설정"><Settings size={20} /></button>
       </header>
-      {error && <p className="offline">{error} 마지막으로 불러온 내용을 보여드려요.</p>}
+      <div className="notes">
+        {error && <p className="offline">{error} 마지막으로 불러온 내용을 보여드려요.</p>}
+        {!backend.demo && !account.email && guestNote && (
+          <div className="guest-note">
+            <p>계정을 만들면 휴대폰을 바꿔도 여행이 남아요.</p>
+            <button className="link-btn" onClick={account.open}>계정 만들기</button>
+            <button className="icon-btn" aria-label="안내 닫기" onClick={() => { localStorage.setItem('trip-guest-ok', '1'); setGuestNote(false) }}><X size={17} /></button>
+          </div>
+        )}
+      </div>
 
       <nav className="tabs" aria-label="메뉴">
         {TABS.map(({ id, label, Icon }) => (
