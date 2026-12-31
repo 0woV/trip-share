@@ -5,7 +5,28 @@ import { confirm, Dialog, Form, text, toast, toastError } from './ui'
 export interface AccountInfo {
   /** 로그인한 이메일. 가입하지 않고 쓰는 중이면 null */
   email: string | null
+  uid: string
   open: () => void
+  /** 가입하거나 로그인한 뒤 앱에 알립니다. */
+  refresh: () => Promise<void>
+}
+
+/** 폼에 적은 내용으로 가입하거나 로그인합니다. */
+export async function submitAccount(d: FormData, mode: 'up' | 'in') {
+  const mail = text(d, 'email'), password = String(d.get('password') ?? '')
+  if (mode === 'up' && password !== String(d.get('again') ?? '')) throw new Error('비밀번호가 서로 달라요. 다시 확인해 주세요.')
+  await (mode === 'up' ? backend.signUp(mail, password) : backend.signIn(mail, password))
+}
+
+export function AccountFields({ mode }: { mode: 'up' | 'in' }) {
+  const up = mode === 'up'
+  return (
+    <>
+      <label>이메일<input name="email" type="email" required maxLength={200} autoComplete="email" inputMode="email" /></label>
+      <label>비밀번호<input name="password" type="password" required minLength={up ? 8 : undefined} maxLength={72} autoComplete={up ? 'new-password' : 'current-password'} placeholder={up ? '8자 이상' : ''} /></label>
+      {up && <label>비밀번호 확인<input name="again" type="password" required maxLength={72} autoComplete="new-password" /></label>}
+    </>
+  )
 }
 
 export function AccountDialog({ email, onClose, onChange }: { email: string | null; onClose: () => void; onChange: () => Promise<void> }) {
@@ -32,16 +53,12 @@ export function AccountDialog({ email, onClose, onChange }: { email: string | nu
         <button aria-pressed={!up} onClick={() => setMode('in')}>로그인</button>
       </div>
       <Form key={mode} onSubmit={async (d) => {
-        const mail = text(d, 'email'), password = String(d.get('password') ?? '')
-        if (up && password !== String(d.get('again') ?? '')) throw new Error('비밀번호가 서로 달라요. 다시 확인해 주세요.')
-        await (up ? backend.signUp(mail, password) : backend.signIn(mail, password))
+        await submitAccount(d, mode)
         await onChange()
         toast(up ? '가입했어요. 이제 어디서든 로그인하면 내 여행이 보여요.' : '로그인했어요.')
         onClose()
       }}>
-        <label>이메일<input name="email" type="email" required maxLength={200} autoComplete="email" inputMode="email" /></label>
-        <label>비밀번호<input name="password" type="password" required minLength={up ? 8 : undefined} maxLength={72} autoComplete={up ? 'new-password' : 'current-password'} placeholder={up ? '8자 이상' : ''} /></label>
-        {up && <label>비밀번호 확인<input name="again" type="password" required maxLength={72} autoComplete="new-password" /></label>}
+        <AccountFields mode={mode} />
         <button className="btn primary big">{up ? '가입하기' : '로그인'}</button>
       </Form>
       <p className="hint">{up

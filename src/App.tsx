@@ -37,7 +37,7 @@ export function App() {
     setRoute(read())
   }, [])
 
-  const account: AccountInfo = { email, open: () => setAccountOpen(true) }
+  const account: AccountInfo = { email, uid: uid ?? '', open: () => setAccountOpen(true), refresh: start }
 
   return (
     <>
@@ -48,7 +48,7 @@ export function App() {
       ) : route.room ? (
         <RoomView key={`${uid}${route.room}`} account={account} roomId={route.room} uid={uid} onExit={() => go(null)} />
       ) : (
-        <Home key={`${uid}${route.join}`} account={account} invite={route.join} onOpen={(id) => go(id, Boolean(route.join))} />
+        <Home key={route.join} account={account} invite={route.join} onOpen={(id) => go(id, Boolean(route.join))} />
       )}
       {accountOpen && <AccountDialog email={email} onClose={() => setAccountOpen(false)} onChange={start} />}
       <Overlays />

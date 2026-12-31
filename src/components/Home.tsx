@@ -1,13 +1,14 @@
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { backend } from '../lib/backend'
 import { dayCount, rangeLabel, today } from '../lib/dates'
 import type { Room } from '../lib/types'
-import type { AccountInfo } from './Account'
+import { AccountFields, submitAccount, type AccountInfo } from './Account'
 import { Scene } from './Scene'
 import { Form, text, toastError } from './ui'
 
 const NICK = 'trip-nickname'
+const plainCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 export function Home({ invite, account, onOpen }: { account: AccountInfo; invite: string | null; onOpen: (roomId: string) => void }) {
   const [rooms, setRooms] = useState<Room[] | null>(null)
@@ -18,13 +19,13 @@ export function Home({ invite, account, onOpen }: { account: AccountInfo; invite
 
   useEffect(() => {
     backend.myRooms().then((list) => {
-      const joined = invite && list.find((r) => r.code === invite.toUpperCase())
+      const joined = invite && list.find((r) => r.code === plainCode(invite))
       if (joined) onOpen(joined.id)
       else setRooms(list)
     }, (e) => { toastError(e); setRooms([]) })
-    // 초대 링크는 처음 열 때 한 번만 확인합니다.
+    // 처음 열 때와 계정이 바뀔 때만 확인합니다.
     // eslint-disable-next-line
-  }, [])
+  }, [account.uid])
 
   const nickname = (
     <label>내 이름<input name="nick" defaultValue={nick} required maxLength={20} placeholder="친구들에게 보일 이름" autoComplete="nickname" /></label>
@@ -61,14 +62,7 @@ export function Home({ invite, account, onOpen }: { account: AccountInfo; invite
             <button className="btn primary big">여행 만들기</button>
           </Form>
         ) : (
-          <Form key="join" onSubmit={async (d) => {
-            localStorage.setItem(NICK, text(d, 'nick'))
-            onOpen((await backend.joinRoom(text(d, 'code'), text(d, 'nick'))).id)
-          }}>
-            <label>초대코드<input name="code" className="code-input" defaultValue={invite ?? ''} required maxLength={12} placeholder="8자리 코드" autoCapitalize="characters" autoComplete="off" /></label>
-            {nickname}
-            <button className="btn primary big">참여하기</button>
-          </Form>
+          <JoinForm invite={invite} account={account} nickname={nickname} onOpen={onOpen} />
         )}
       </section>
 
@@ -92,6 +86,40 @@ export function Home({ invite, account, onOpen }: { account: AccountInfo; invite
       )}
       </div>
     </main>
+  )
+}
+
+/** 가입하거나 로그인하면서 바로 방에 들어갑니다. 이미 로그인했으면 이름만 묻습니다. */
+function JoinForm({ invite, account, nickname, onOpen }: { invite: string | null; account: AccountInfo; nickname: ReactNode; onOpen: (roomId: string) => void }) {
+  const [mode, setMode] = useState<'up' | 'in' | 'guest'>('up')
+  const ask = !backend.demo && !account.email
+  return (
+    <Form onSubmit={async (d) => {
+      const code = text(d, 'code'), nick = text(d, 'nick')
+      localStorage.setItem(NICK, nick)
+      if (ask && mode !== 'guest') {
+        await submitAccount(d, mode)
+        // 방에 들어가지 못해도 로그인은 된 상태이므로 화면에 먼저 알립니다.
+        await account.refresh()
+      }
+      // 계정으로 이미 들어가 있던 방이면 예전 이름을 그대로 둡니다.
+      const joined = (await backend.myRooms()).find((r) => r.code === plainCode(code))
+      onOpen((joined ?? await backend.joinRoom(code, nick)).id)
+    }}>
+      <label>초대코드<input name="code" className="code-input" defaultValue={invite ?? ''} required maxLength={12} placeholder="8자리 코드" autoCapitalize="characters" autoComplete="off" /></label>
+      {nickname}
+      {ask && (
+        <div className="segment" role="group" aria-label="들어가는 방법">
+          <button type="button" aria-pressed={mode === 'up'} onClick={() => setMode('up')}>회원가입</button>
+          <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>로그인</button>
+          <button type="button" aria-pressed={mode === 'guest'} onClick={() => setMode('guest')}>가입 없이</button>
+        </div>
+      )}
+      {ask && mode !== 'guest' && <AccountFields key={mode} mode={mode} />}
+      {ask && mode === 'guest' && <p className="hint">이 브라우저에서만 여행이 보여요. 나중에 계정을 만들면 그대로 옮겨져요.</p>}
+      {account.email && <p className="hint">{account.email} 계정으로 들어가요.</p>}
+      <button className="btn primary big">{!ask || mode === 'guest' ? '들어가기' : mode === 'up' ? '가입하고 들어가기' : '로그인하고 들어가기'}</button>
+    </Form>
   )
 }
 
