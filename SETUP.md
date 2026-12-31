@@ -22,7 +22,7 @@
 
 1. **Authentication > Sign In / Providers** 로 갑니다.
 2. **Allow anonymous sign-ins** 를 켜고 저장합니다. (가입 없이 들어오기)
-3. 같은 화면의 **Email** 을 눌러 켜져 있는지 보고, **Confirm email** 을 **끄고** 저장합니다. (회원가입)
+3. 바로 근처(User Signups 칸)의 **Confirm email** 을 **끄고** **Save changes** 를 누릅니다. (회원가입)
 
 Confirm email을 켜 두면 가입할 때 확인 메일이 필요한데, Supabase 기본 메일은 프로젝트 팀원에게만, 한 시간에 2통까지만 갑니다. 그래서 친구들이 가입을 끝낼 수 없습니다.
 

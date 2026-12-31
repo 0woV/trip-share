@@ -60,7 +60,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       // 확인 메일이 켜져 있으면 무료 메일 발송 제한 때문에 친구들이 가입을 끝낼 수 없습니다.
       const settings = await fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key } }).then((r) => r.json())
       if (!settings.mailer_autoconfirm)
-        throw new Error('아직 회원가입을 받을 수 없어요. Supabase의 Authentication > Sign In / Providers > Email 에서 "Confirm email"을 꺼 주세요.')
+        throw new Error('아직 회원가입을 받을 수 없어요. Supabase의 Authentication > Sign In / Providers 맨 위쪽에서 "Confirm email"을 꺼 주세요.')
       fail((await sb.auth.updateUser({ email, password })).error)
       fail((await sb.auth.refreshSession()).error)
     },

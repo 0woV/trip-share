@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { makeKind } from '../lib/kinds'
 
-const ICONS = ['☕', '🍺', '🍜', '🍰', '🚉', '✈️', '🏖️', '🎡', '♨️', '🏪', '🎁', '⭐']
+const ICONS = ['🍺', '🍜', '🍰', '🚉', '✈️', '🏖️', '🎡', '♨️', '🏪', '🎁', '⭐']
 
 export function KindPicker({ kinds, value, onChange }: { kinds: string[]; value: string; onChange: (kind: string) => void }) {
   const [making, setMaking] = useState(false)
@@ -36,7 +36,7 @@ export function KindPicker({ kinds, value, onChange }: { kinds: string[]; value:
           </div>
           <div className="row">
             <input className="kind-icon" value={icon} maxLength={16} onChange={(e) => setIcon(e.target.value)} onFocus={(e) => e.target.select()} aria-label="이모티콘" />
-            <input value={label} maxLength={12} onChange={(e) => setLabel(e.target.value)} placeholder="이름 (예: 카페)" aria-label="종류 이름" />
+            <input value={label} maxLength={12} onChange={(e) => setLabel(e.target.value)} placeholder="이름 (예: 술집)" aria-label="종류 이름" />
             <button type="button" className="btn" disabled={!label.trim()} onClick={make}>만들기</button>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import type { Place } from './types'
 
 /** 장소 종류는 "이모티콘 이름" 한 줄로 저장합니다. 예: "🍽️ 식당" */
-export const BASIC_KINDS = ['🍽️ 식당', '🏨 호텔', '🛍️ 쇼핑', '📸 관광']
+export const BASIC_KINDS = ['🍽️ 식당', '☕ 카페', '🏨 호텔', '🛍️ 쇼핑', '📸 관광']
 
 export const kindIcon = (kind?: string) => kind?.split(' ')[0] ?? ''
 export const kindLabel = (kind?: string) => kind?.split(' ').slice(1).join(' ') ?? ''
