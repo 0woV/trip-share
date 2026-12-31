@@ -13,8 +13,7 @@ import type { RoomProps } from './Room'
 import { confirm, Dialog, Form, text, toastError } from './ui'
 
 // 지하철 노선처럼 날마다 다른 색
-const LINES = ['#0b54a6', '#0a7f43', '#c2560a', '#7d4e96', '#0878a8', '#c02c62', '#8a6500']
-export const lineColor = (day: number) => LINES[(day - 1) % LINES.length]
+const LINES = '#064700b1'
 const MODES: { id: Mode; label: string }[] = [
   { id: 'WALKING', label: '도보' }, { id: 'TRANSIT', label: '대중교통' }, { id: 'DRIVING', label: '자동차' },
 ]
@@ -46,7 +45,6 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
   const [dragging, setDragging] = useState(false)
   const [legNote, setLegNote] = useState('')
   const [, redraw] = useState(0)
-  const color = lineColor(day)
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
     panel.current?.scrollTo(0, 0)
@@ -111,16 +109,16 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
   return (
     <>
       <div className="map-area">
-        <MapView places={places} fallback={near} color={color} selected={selected} onSelect={select}
+        <MapView places={places} fallback={near} color={LINES} selected={selected} onSelect={select}
           picking={picking} onPick={(lat, lng) => { setPicking(false); setPicked({ lat, lng }) }} />
         {picking && <div className="pick-bar">지도에서 추가할 곳을 누르세요<button className="btn small" onClick={() => setPicking(false)}>취소</button></div>}
       </div>
 
       {active && (
-        <section ref={panel} className="panel plan" style={{ '--line': color } as React.CSSProperties}>
+        <section ref={panel} className="panel plan" style={{ '--line': LINES } as React.CSSProperties}>
           <div className="days-bar" role="group" aria-label="날짜 선택">
             {days.map((d) => (
-              <button key={d} aria-pressed={d === day} style={{ '--line': lineColor(d) } as React.CSSProperties} onClick={() => { setDay(d); setSelected(null) }}>
+              <button key={d} aria-pressed={d === day} style={{ '--line': LINES } as React.CSSProperties} onClick={() => { setDay(d); setSelected(null) }}>
                 <strong>Day {d}</strong><small>{d > planned ? '기간 밖' : dayLabel(room.start_date, d)}</small>
               </button>
             ))}

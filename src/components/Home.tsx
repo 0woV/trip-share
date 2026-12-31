@@ -31,7 +31,7 @@ export function Home({ invite, onOpen }: { invite: string | null; onOpen: (roomI
   return (
     <main className="home">
       <header>
-        <h1>같이가</h1>
+        <h1>트랩</h1>
         <p>일정, 메모, 티켓을 친구들과 한곳에서.</p>
       </header>
       {backend.demo && <DemoNote />}
