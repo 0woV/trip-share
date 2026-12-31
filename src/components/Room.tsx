@@ -118,13 +118,18 @@ export function RoomView({ roomId, uid, account, onExit }: { account: AccountInf
       {tab === 'memo' && <Memos {...props} />}
       {tab === 'file' && <Files {...props} />}
 
-      {dialog === 'invite' && <Invite data={data} onClose={() => setDialog(null)} />}
+      {dialog === 'invite' && <Invite {...props} uid={uid} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <RoomSettings {...props} uid={uid} onClose={() => setDialog(null)} onExit={onExit} />}
     </div>
   )
 }
 
-function Invite({ data, onClose }: { data: Bundle; onClose: () => void }) {
+function Invite({ data, act, uid, onClose }: RoomProps & { uid: string; onClose: () => void }) {
+  const owner = data.room.created_by
+  const kick = async (id: string, name: string) => {
+    if (!await confirm(`'${name}'님을 내보낼까요? 이 여행을 더 볼 수 없게 되고, 초대코드도 새로 바뀌어요. 남긴 일정과 메모, 파일은 그대로 있어요.`, '내보내기', true)) return
+    if (await act(() => backend.kickMember(data.room.id, id))) toast(`${name}님을 내보냈어요. 이제 새 초대코드를 써 주세요.`)
+  }
   const link = `${location.origin}${location.pathname}?join=${data.room.code}`
   const copy = async (value: string, what: string) => {
     try { await navigator.clipboard.writeText(value); toast(`${what} 복사했어요.`) }
@@ -146,7 +151,13 @@ function Invite({ data, onClose }: { data: Bundle; onClose: () => void }) {
       </div>
       <p className="hint">코드를 아는 사람은 누구나 들어와 일정과 파일을 볼 수 있어요. 함께 가는 친구에게만 보내세요.</p>
       <h3>함께하는 사람 {data.members.length}명</h3>
-      <ul className="members">{data.members.map((m) => <li key={m.user_id}>{m.nickname}</li>)}</ul>
+      <ul className="members">{data.members.map((m) => (
+        <li key={m.user_id}>
+          <span>{m.nickname}</span>
+          <small>{[m.user_id === owner && '방장', m.user_id === uid && '나'].filter(Boolean).join(' · ')}</small>
+          {owner === uid && m.user_id !== uid && <button className="link-btn danger" aria-label={`${m.nickname} 내보내기`} onClick={() => kick(m.user_id, m.nickname)}>내보내기</button>}
+        </li>
+      ))}</ul>
     </Dialog>
   )
 }

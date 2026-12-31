@@ -43,6 +43,8 @@ export interface Backend {
   updateRoom(roomId: string, patch: Pick<Room, 'title' | 'start_date' | 'end_date'>): Promise<void>
   deleteRoom(roomId: string): Promise<void>
   leaveRoom(roomId: string): Promise<void>
+  /** 방장만 할 수 있고, 초대코드도 새로 바뀝니다. */
+  kickMember(roomId: string, userId: string): Promise<void>
   addPlace(roomId: string, place: NewPlace, position: number): Promise<void>
   updatePlace(roomId: string, id: string, patch: Partial<Pick<Place, 'name' | 'note' | 'kind' | 'day' | 'position'>>): Promise<void>
   deletePlace(roomId: string, id: string): Promise<void>

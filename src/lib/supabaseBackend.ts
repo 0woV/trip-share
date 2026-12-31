@@ -11,6 +11,9 @@ function fail(error: { message: string } | null): void {
     throw new Error('Supabase에서 익명 로그인이 꺼져 있어요. Authentication > Sign In / Providers 에서 "Allow anonymous sign-ins"를 켜 주세요.')
   if (/'?kind'? column|column .*kind.* does not exist/i.test(m))
     throw new Error('장소 종류를 저장할 칸이 아직 없어요. supabase/schema.sql 을 SQL Editor에서 한 번 더 실행해 주세요.')
+  if (/could not find the function/i.test(m))
+    throw new Error('Supabase에 새 기능이 아직 없어요. supabase/schema.sql 을 SQL Editor에서 한 번 더 실행해 주세요.')
+  if (m.includes('not_owner')) throw new Error('방장만 할 수 있어요.')
   if (/could not find the (table|function)|does not exist|schema cache/i.test(m))
     throw new Error('Supabase에 테이블이 없어요. supabase/schema.sql 을 SQL Editor에서 실행해 주세요.')
   if (/already (been )?registered|email.*exists/i.test(m)) throw new Error('이미 가입한 이메일이에요. 로그인해 주세요.')
@@ -73,15 +76,17 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const old = now.session?.user
       if (old?.is_anonymous && old.id !== login.user!.id) {
         const [rooms, names, joined] = await Promise.all([
-          sb.from('rooms').select('id, code'),
+          sb.from('rooms').select('id, code, created_by'),
           sb.from('members').select('room_id, nickname').eq('user_id', old.id),
           next.from('rooms').select('id'),
         ])
         for (const r of [rooms, names, joined]) fail(r.error)
         for (const room of rooms.data!) {
-          if (joined.data!.some((r) => r.id === room.id)) continue
-          const nickname = names.data!.find((n) => n.room_id === room.id)?.nickname ?? '나'
-          fail((await next.rpc('join_room', { p_code: room.code, p_nickname: nickname })).error)
+          if (!joined.data!.some((r) => r.id === room.id)) {
+            const nickname = names.data!.find((n) => n.room_id === room.id)?.nickname ?? '나'
+            fail((await next.rpc('join_room', { p_code: room.code, p_nickname: nickname })).error)
+          }
+          if (room.created_by === old.id) fail((await sb.rpc('transfer_room', { p_room: room.id, p_to: login.user!.id })).error)
         }
         // 새 계정이 모두 들어간 뒤에만 예전 이름을 멤버 목록에서 뺍니다.
         if (rooms.data!.length) fail((await sb.from('members').delete().eq('user_id', old.id)).error)
@@ -137,6 +142,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const uid = await this.init()
       await run(id, sb.from('members').delete().eq('room_id', id).eq('user_id', uid))
     },
+    kickMember: (roomId, userId) => run(roomId, sb.rpc('kick_member', { p_room: roomId, p_user: userId })),
     addPlace: (roomId, p, position) => run(roomId, sb.from('places').insert({ ...p, room_id: roomId, position })),
     updatePlace: (roomId, id, patch) => run(roomId, sb.from('places').update(patch).eq('id', id)),
     deletePlace: (roomId, id) => run(roomId, sb.from('places').delete().eq('id', id)),

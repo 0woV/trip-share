@@ -1,16 +1,13 @@
-/* 색은 숲과 들판에서: 잎 초록, 이끼, 연한 풀밭, 그리고 고양이 털색 하나 */
 :root {
-  --ink: #22301f;
-  --sub: #5d6956;
-  --rule: #dce2d2;
-  --ground: #f3f5ec;
-  --moss: #e5ecd9;
-  --green: #47703f;
-  --deep: #345530;
-  --amber: #c77a1f;
-  --red: #a63d2a;
+  --ink: #1f2320;
+  --sub: #646a65;
+  --rule: #e3e6e2;
+  --ground: #fff;
+  --moss: #f3f5f2;
+  --green: #3d6b38;
+  --deep: #2f552b;
+  --red: #b3352a;
   --line: var(--green);
-  --title: 'Gowun Dodum', 'Pretendard Variable', Pretendard, sans-serif;
   font-family:
     'Pretendard Variable',
     Pretendard,
@@ -20,7 +17,7 @@
     sans-serif;
   color: var(--ink);
   background: var(--ground);
-  line-height: 1.55;
+  line-height: 1.5;
   word-break: keep-all;
   overflow-wrap: anywhere;
   accent-color: var(--green);
@@ -47,13 +44,8 @@ h2,
 h3 {
   line-height: 1.35;
 }
-h1,
 h2 {
-  font-family: var(--title);
-  font-weight: 400;
-}
-h2 {
-  font-size: 1.25rem;
+  font-size: 1.0625rem;
 }
 h3 {
   font-size: 0.9375rem;
@@ -91,7 +83,6 @@ fieldset:disabled button {
   stroke-width: 1.6;
 }
 
-/* 입력칸은 밑줄만 */
 input,
 select,
 textarea {
@@ -99,28 +90,28 @@ textarea {
   min-width: 0;
   font-size: 1rem;
   min-height: 46px;
-  padding: 0.5rem 0.125rem;
-  border: 0;
-  border-bottom: 1px solid #a9b59d;
-  border-radius: 0;
-  background: transparent;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c9ceca;
+  border-radius: 6px;
+  background: var(--ground);
 }
 input:focus,
 select:focus,
 textarea:focus {
   outline: 0;
   border-color: var(--green);
-  box-shadow: 0 1px 0 var(--green);
+  box-shadow: 0 0 0 1px var(--green);
 }
 textarea {
   resize: vertical;
   display: block;
 }
 ::placeholder {
-  color: #71806a;
+  color: #747b75;
   opacity: 1;
 }
 label {
+  gap: 0.3rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   font-size: 0.8125rem;
@@ -190,7 +181,7 @@ fieldset {
   white-space: nowrap;
 }
 .btn:hover:not(:disabled) {
-  background: #d8e3c8;
+  background: #e8ebe6;
 }
 .btn.primary {
   background: var(--green);
@@ -245,7 +236,7 @@ fieldset {
   color: var(--ink);
 }
 .icon-btn[aria-pressed='true'] {
-  color: var(--amber);
+  color: var(--green);
 }
 
 /* 글자 아래 줄로 고른 것을 보여주는 선택 */
@@ -282,8 +273,8 @@ fieldset {
   padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 0;
 }
 .hero h1 {
-  font-size: 2.75rem;
-  line-height: 1.2;
+  font-size: 2rem;
+  font-weight: 700;
   color: var(--deep);
 }
 .hero p {
@@ -294,7 +285,7 @@ fieldset {
   position: absolute;
   right: 1rem;
   top: max(1.25rem, env(safe-area-inset-top));
-  background: #f3f5ec;
+  background: #fff;
 }
 .scene {
   position: absolute;
@@ -379,8 +370,8 @@ input[type='date']::-webkit-date-and-time-value {
 }
 .demo-note {
   font-size: 0.875rem;
-  background: #f6e9cc;
-  color: #5a4110;
+  background: var(--moss);
+  color: var(--ink);
   padding: 0.75rem 0.875rem;
   border-radius: 6px;
 }
@@ -413,7 +404,7 @@ input[type='date']::-webkit-date-and-time-value {
   min-width: 0;
 }
 .room-title h1 {
-  font-size: 1.1875rem;
+  font-size: 1.0625rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -426,8 +417,8 @@ input[type='date']::-webkit-date-and-time-value {
   grid-area: note;
 }
 .offline {
-  background: #f6e9cc;
-  color: #5a4110;
+  background: var(--moss);
+  color: var(--ink);
   font-size: 0.8125rem;
   padding: 0.5rem 1rem;
 }
@@ -502,7 +493,7 @@ input[type='date']::-webkit-date-and-time-value {
   left: 0.75rem;
   bottom: 0.75rem;
   max-width: calc(100% - 5rem);
-  background: #f3f5ecee;
+  background: #ffffffee;
   font-size: 0.75rem;
   color: var(--sub);
   padding: 0.25rem 0.5rem;
@@ -545,7 +536,7 @@ input[type='date']::-webkit-date-and-time-value {
 .pin[aria-pressed='true'] {
   transform: scale(1.3);
   z-index: 2;
-  background: #a8620f;
+  background: var(--ink);
 }
 .pick-bar {
   position: absolute;
@@ -589,7 +580,7 @@ input[type='date']::-webkit-date-and-time-value {
   border-bottom: 3px solid transparent;
 }
 .days-bar strong {
-  font: 400 1.125rem/1.35 var(--title);
+  font-size: 0.9375rem;
 }
 .days-bar button[aria-pressed='true'] {
   color: var(--ink);
@@ -634,7 +625,7 @@ input[type='date']::-webkit-date-and-time-value {
   top: 20px;
   bottom: -14px;
   width: 2px;
-  background: #a9bf9c;
+  background: var(--rule);
 }
 .stop-no {
   position: absolute;
@@ -655,7 +646,7 @@ input[type='date']::-webkit-date-and-time-value {
   inset: -8px;
 }
 .stop[data-selected='true'] .stop-no {
-  background: #a8620f;
+  background: var(--ink);
 }
 .stop-main {
   display: grid;
@@ -725,8 +716,6 @@ input[type='date']::-webkit-date-and-time-value {
 /* 메모 */
 .memo-new textarea {
   padding: 0.75rem;
-  background: var(--moss);
-  border-radius: 6px 6px 0 0;
 }
 .memo-list {
   border-top: 1px solid var(--rule);
@@ -737,11 +726,6 @@ input[type='date']::-webkit-date-and-time-value {
 }
 .memo:has(form) {
   padding-bottom: 0.875rem;
-}
-.memo[data-pinned='true'] {
-  margin-inline: -1.25rem;
-  padding-inline: 1.25rem;
-  background: #f6e9cc;
 }
 .memo-body {
   white-space: pre-wrap;
@@ -765,12 +749,12 @@ input[type='date']::-webkit-date-and-time-value {
 }
 .search svg {
   position: absolute;
-  left: 0.125rem;
-  top: 14px;
+  left: 0.75rem;
+  top: 15px;
   color: var(--sub);
 }
 .search input {
-  padding-left: 1.75rem;
+  padding-left: 2.25rem;
 }
 .files-bar {
   flex-wrap: wrap;
@@ -790,7 +774,7 @@ input[type='date']::-webkit-date-and-time-value {
   text-align: left;
 }
 .folders button:hover {
-  background: #d8e3c8;
+  background: #e8ebe6;
 }
 .folders svg,
 .file svg {
@@ -855,7 +839,7 @@ input[type='date']::-webkit-date-and-time-value {
   outline: none;
 }
 .dialog::backdrop {
-  background: #1d2b1a8c;
+  background: #00000073;
 }
 .dialog-body {
   padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
@@ -903,11 +887,18 @@ input[type='date']::-webkit-date-and-time-value {
 .link {
   color: var(--sub);
 }
-.members {
+.members li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  font-size: 0.9375rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+}
+.members small {
+  flex: 1;
+}
+.link-btn.danger {
+  color: var(--red);
 }
 .search-form fieldset {
   display: flex;
@@ -958,7 +949,7 @@ input[type='date']::-webkit-date-and-time-value {
   font-weight: 600;
 }
 .chip.icon[aria-pressed='true'] {
-  background: #b9d0a8;
+  background: #d5ddd2;
 }
 .kind-new .kind-icon {
   flex: none;
@@ -1050,10 +1041,10 @@ input[type='date']::-webkit-date-and-time-value {
     padding: 3.5rem 4rem 0;
   }
   .hero h1 {
-    font-size: 4.5rem;
+    font-size: 3rem;
   }
   .hero p {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
   }
   .hero .btn {
     right: 1.5rem;
@@ -1077,7 +1068,7 @@ input[type='date']::-webkit-date-and-time-value {
     padding: 0.75rem 0.75rem 0.5rem;
   }
   .room-title h1 {
-    font-size: 1.375rem;
+    font-size: 1.1875rem;
   }
   .tabs {
     display: flex;
@@ -1113,8 +1104,134 @@ input[type='date']::-webkit-date-and-time-value {
   }
 }
 
+/* 움직임: 짧고 작게, 화면이 바뀌는 곳에만 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hill {
+  from {
+    transform: translateY(70px);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+}
+@keyframes pick {
+  from {
+    transform: scale(1);
+  }
+}
+
+.btn,
+.icon-btn,
+.link-btn,
+.chip,
+.segment button,
+.days-bar button,
+.tabs button,
+.folders button,
+.stop-no,
+.room-list strong,
+input,
+select,
+textarea {
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s,
+    transform 0.12s;
+}
+.btn:active:not(:disabled),
+.chip:active,
+.folders button:active {
+  transform: scale(0.97);
+}
+.room-list svg {
+  transition: transform 0.18s;
+}
+.room-list button:hover svg {
+  transform: translateX(3px);
+}
+
+.hill {
+  animation: hill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.hill:nth-of-type(2) {
+  animation-delay: 0.08s;
+}
+.hill:nth-of-type(3) {
+  animation-delay: 0.16s;
+}
+.trail {
+  stroke-dasharray: 1;
+  animation: draw 1.3s 0.6s ease-in-out backwards;
+}
+.spot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.35s 0.9s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+}
+.spot:nth-of-type(2) {
+  animation-delay: 1.3s;
+}
+.spot:nth-of-type(3) {
+  animation-delay: 1.8s;
+}
+.hero > div,
+.home-body > *,
+.panel:not(.plan),
+.stops,
+.plan-tools,
+.kind-new,
+.results,
+.guest-note {
+  animation: rise 0.32s ease-out backwards;
+}
+.start .form {
+  animation: fade 0.25s ease-out;
+}
+.pin[aria-pressed='true'] {
+  animation: pick 0.2s ease-out;
+}
+.dialog {
+  animation: sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dialog::backdrop {
+  animation: fade 0.2s ease-out;
+}
+.toast {
+  animation: rise 0.22s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }

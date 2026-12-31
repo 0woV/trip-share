@@ -105,17 +105,14 @@ revoke all on function private.can_access_file(text) from public;
 grant execute on function private.is_member(uuid) to authenticated;
 grant execute on function private.can_access_file(text) to authenticated;
 
--- ───────────── 방 만들기 / 참여하기 ─────────────
-create or replace function public.create_room(
-  p_title text, p_start date, p_end date, p_nickname text)
-returns public.rooms language plpgsql security definer set search_path = '' as $$
+-- ───────────── 멤버 내보내기 (방장만) ─────────────
+create or replace function private.new_code()
+returns text language plpgsql volatile set search_path = '' as $$
 declare
   alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; -- 헷갈리는 I,O,0,1 제외
   v_bytes bytea;
   v_code text;
-  v_room public.rooms;
 begin
-  if auth.uid() is null then raise exception 'not_authenticated'; end if;
   loop
     v_bytes := uuid_send(gen_random_uuid());
     v_code := '';
@@ -125,6 +122,49 @@ begin
     end loop;
     exit when not exists (select 1 from public.rooms r where r.code = v_code);
   end loop;
+  return v_code;
+end $$;
+revoke all on function private.new_code() from public;
+
+-- 예전 코드로 다시 들어오지 못하게 초대코드도 새로 만듭니다.
+create or replace function public.kick_member(p_room uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.rooms r where r.id = p_room and r.created_by = auth.uid()) then
+    raise exception 'not_owner';
+  end if;
+  if p_user = auth.uid() then raise exception 'cannot_kick_self'; end if;
+  delete from public.members m where m.room_id = p_room and m.user_id = p_user;
+  if found then
+    update public.rooms r set code = private.new_code() where r.id = p_room;
+  end if;
+end $$;
+
+-- 가입 없이 만든 방을 로그인한 계정으로 옮길 때 방장도 함께 넘깁니다.
+create or replace function public.transfer_room(p_room uuid, p_to uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.members m where m.room_id = p_room and m.user_id = p_to) then
+    raise exception 'not_member';
+  end if;
+  update public.rooms r set created_by = p_to where r.id = p_room and r.created_by = auth.uid();
+  if not found then raise exception 'not_owner'; end if;
+end $$;
+
+revoke all on function public.kick_member(uuid, uuid) from public, anon;
+revoke all on function public.transfer_room(uuid, uuid) from public, anon;
+grant execute on function public.kick_member(uuid, uuid) to authenticated;
+grant execute on function public.transfer_room(uuid, uuid) to authenticated;
+
+-- ───────────── 방 만들기 / 참여하기 ─────────────
+create or replace function public.create_room(
+  p_title text, p_start date, p_end date, p_nickname text)
+returns public.rooms language plpgsql security definer set search_path = '' as $$
+declare
+  v_code text := private.new_code();
+  v_room public.rooms;
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
   insert into public.rooms (code, title, start_date, end_date, created_by)
     values (v_code, trim(p_title), p_start, p_end, auth.uid())
     returning * into v_room;

@@ -14,18 +14,6 @@ interface Props {
   onPick: (lat: number, lng: number) => void
 }
 
-// 가게·역 이름은 보이되 색은 차분한 지도
-const STYLE: google.maps.MapTypeStyle[] = [
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#cfdfc0' }] },
-  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-  { featureType: 'landscape', stylers: [{ color: '#f0f3e8' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#b9d6d8' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#e2e4d3' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#5f6b58' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#ffffff' }] },
-]
-
 export function MapView(props: Props) {
   return hasGoogle ? <GoogleMap {...props} /> : <SketchMap {...props} />
 }
@@ -59,7 +47,7 @@ function GoogleMap({ places, fallback, color, selected, onSelect, picking, onPic
     loadGoogle().then(() => google.maps.importLibrary('maps')).then(() => {
       if (!live) return
       const m = new google.maps.Map(box.current!, {
-        center: { lat: 36.2, lng: 133 }, zoom: 5, styles: STYLE,
+        center: { lat: 36.2, lng: 133 }, zoom: 5,
         disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: 'greedy', maxZoom: 19,
       })
       m.addListener('click', (e: google.maps.MapMouseEvent) => {

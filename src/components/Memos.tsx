@@ -53,7 +53,7 @@ function MemoCard({ memo, me, act }: { memo: Memo; me: string; act: RoomProps['a
     <li className="memo" data-pinned={memo.pinned}>
       <Linked body={memo.body} />
       <footer>
-        <small>{memo.author} · {when(memo.updated_at)}</small>
+        <small>{memo.pinned && '고정됨 · '}{memo.author} · {when(memo.updated_at)}</small>
         <button className="icon-btn" aria-pressed={memo.pinned} aria-label={memo.pinned ? '고정 해제' : '맨 위에 고정'}
           onClick={() => act(() => backend.updateMemo(memo.room_id, memo.id, { pinned: !memo.pinned }))}><Pin size={17} /></button>
         <button className="icon-btn" aria-label="메모 수정" onClick={() => setEditing(true)}><Pencil size={17} /></button>

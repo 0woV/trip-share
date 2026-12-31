@@ -15,7 +15,7 @@ import type { RoomProps } from './Room'
 import { confirm, Dialog, Form, text, toastError } from './ui'
 
 // 핀과 동선 색
-const LINES = '#47703f'
+const LINES = '#3d6b38'
 const MODES: { id: Mode; label: string }[] = [
   { id: 'WALKING', label: '도보' }, { id: 'TRANSIT', label: '대중교통' }, { id: 'DRIVING', label: '자동차' },
 ]
@@ -144,7 +144,7 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
           {places.length === 0 && <p className="empty">Day {day}에 갈 곳을 추가하면 지도에 번호 핀이 찍혀요.</p>}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => setDragging(true)} onDragCancel={() => setDragging(false)} onDragEnd={onDragEnd}>
             <SortableContext items={places.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-              <ol className="stops" data-dragging={dragging}>
+              <ol key={day} className="stops" data-dragging={dragging}>
                 {places.map((p, i) => (
                   <Stop key={p.id} place={p} n={i + 1} leg={legs[i]} mode={mode} selected={p.id === selected}
                     onFocus={() => setSelected(p.id)} onEdit={() => { setKind(p.kind ?? ''); setEditing(p) }} />

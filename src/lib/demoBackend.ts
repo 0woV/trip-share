@@ -82,6 +82,7 @@ export function createDemoBackend(): Backend {
     updateRoom: (r, patch) => edit(r, (b) => { Object.assign(b.room, patch) }),
     async deleteRoom(r) { db = db.filter((b) => b.room.id !== r); save() },
     async leaveRoom(r) { db = db.filter((b) => b.room.id !== r); save() },
+    kickMember: (r, u) => edit(r, (b) => { b.members = b.members.filter((m) => m.user_id !== u) }),
     addPlace: (r, p, position) => edit(r, (b) => { b.places.push({ ...p, id: id(), room_id: r, position }) }),
     updatePlace: (r, i, patch) => edit(r, (b) => patchIn(b.places, i, patch)),
     deletePlace: (r, i) => edit(r, (b) => { b.places = b.places.filter((x) => x.id !== i) }),

@@ -17,8 +17,11 @@ export function pathLength(points: Point[]): number {
   return sum
 }
 
+/** 1km 미만은 m, 그 이상은 km. 예: 515m, 2.7km, 325km */
 export function meters(m: number): string {
-  return m < 10000 ? `${Math.round(m).toLocaleString('ko-KR')}m` : `${(m / 1000).toFixed(1)}km`
+  if (Math.round(m) < 1000) return `${Math.round(m)}m`
+  const km = m / 1000
+  return `${km < 99.95 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km).toLocaleString('ko-KR')}km`
 }
 
 export function minutes(ms: number): string {
