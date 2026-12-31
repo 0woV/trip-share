@@ -20,7 +20,7 @@ input, select, textarea {
 }
 textarea { resize: vertical; display: block; }
 ::placeholder { color: #78828f; opacity: 1; }
-label { display: grid; gap: .3rem; font-size: .875rem; font-weight: 600; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; font-size: .875rem; font-weight: 600; }
 label input, label select { font-weight: 400; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .875rem; }
 .row { display: flex; gap: .5rem; align-items: center; } .row.end { justify-content: flex-end; }
@@ -50,8 +50,12 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .
 .home header p { color: var(--sub); }
 .home section > h2 { margin-bottom: .625rem; }
 .card { background: var(--paper); border-radius: 14px; padding: 1.125rem; display: grid; gap: 1.125rem; }
-.dates { align-items: flex-end; } .dates label { flex: 1; min-width: 0; } .dates input { padding-inline: .5rem; }
-.days { min-height: 46px; display: grid; place-items: center; font-weight: 600; white-space: nowrap; color: var(--blue); }
+.dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+@media (max-width: 340px) { .dates { grid-template-columns: minmax(0, 1fr); } }
+.dates em { font-style: normal; color: var(--blue); margin-left: .375rem; }
+/* 아이폰은 날짜 칸을 고유한 폭으로 그려 옆 칸과 겹치므로 기본 모양을 끕니다. */
+input[type='date'] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; }
+input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
 .code-input { text-transform: uppercase; letter-spacing: .12em; } .code-input::placeholder { letter-spacing: 0; }
 .room-list { display: grid; background: var(--paper); border-radius: 14px; overflow: hidden; }
 .room-list li + li { border-top: 1px solid var(--rule); }
@@ -129,9 +133,10 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .
 
 /* 창 */
 .dialog { border: 0; padding: 0; color: inherit; background: var(--paper); width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; max-height: 90dvh; }
+.dialog:focus { outline: none; }
 .dialog::backdrop { background: #1b243080; }
 .dialog-body { padding: .75rem 1.125rem max(1.125rem, env(safe-area-inset-bottom)); display: grid; gap: .875rem; }
-.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; } .dialog-head h2 { min-width: 0; } .dialog-head .icon-btn { margin-right: -.625rem; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; } .dialog-head h2 { min-width: 0; } .dialog-head .icon-btn { margin-right: -.375rem; }
 .dialog.full { height: 100dvh; max-height: 100dvh; border-radius: 0; } .dialog.full .dialog-body { height: 100%; display: flex; flex-direction: column; }
 .confirm-text { white-space: pre-line; }
 .invite-code { font-size: 2rem; font-weight: 800; letter-spacing: .12em; text-align: center; background: var(--ground); border-radius: 12px; padding: .75rem; font-variant-numeric: tabular-nums; user-select: all; }

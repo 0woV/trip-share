@@ -50,11 +50,14 @@ export function Dialog({ title, onClose, children, full }: { title: string; onCl
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current!
+    // 브라우저는 창을 열 때 닫기 버튼에 초점을 줍니다. 입력칸이 원한 초점은 살리고, 없으면 창 자체에 둡니다.
+    const wanted = d.contains(document.activeElement) ? document.activeElement as HTMLElement : d
     if (!d.open) d.showModal()
+    wanted.focus()
     return () => d.close()
   }, [])
   return (
-    <dialog ref={ref} className={full ? 'dialog full' : 'dialog'} aria-label={title}
+    <dialog ref={ref} tabIndex={-1} className={full ? 'dialog full' : 'dialog'} aria-label={title}
       onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose() } }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="dialog-body">

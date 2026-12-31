@@ -92,13 +92,12 @@ export function DateRange({ start, end, onChange }: { start: string; end: string
   const last = start ? new Date(new Date(`${start}T00:00:00Z`).getTime() + 59 * 86400000).toISOString().slice(0, 10) : undefined
   const days = start && end ? dayCount(start, end) : 0
   return (
-    <div className="row dates">
+    <div className="dates">
       <label>출발일<input type="date" value={start} required onChange={(e) => {
         const s = e.target.value
         onChange(s, s && end < s ? s : end)
       }} /></label>
-      <label>도착일<input type="date" value={end} min={start} max={last} required onChange={(e) => onChange(start, e.target.value)} /></label>
-      {days > 0 && <span className="days">{days}일</span>}
+      <label><span>도착일{days > 0 && <em>{days}일</em>}</span><input type="date" value={end} min={start} max={last} required onChange={(e) => onChange(start, e.target.value)} /></label>
     </div>
   )
 }
