@@ -123,19 +123,27 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
 
       {active && (
         <section ref={panel} className="panel plan" style={{ '--line': LINES } as React.CSSProperties}>
-          <div className="days-bar" role="group" aria-label="날짜 선택">
-            {days.map((d) => (
-              <button key={d} aria-pressed={d === day} style={{ '--line': LINES } as React.CSSProperties} onClick={() => { setDay(d); setSelected(null) }}>
-                <strong>Day {d}</strong><small>{d > planned ? '기간 밖' : dayLabel(room.start_date, d)}</small>
-              </button>
-            ))}
+          <div className="plan-head">
+            <div className="days-bar" role="group" aria-label="날짜 선택">
+              {days.map((d) => (
+                <button key={d} aria-pressed={d === day} style={{ '--line': LINES } as React.CSSProperties} onClick={() => { setDay(d); setSelected(null) }}>
+                  <strong>Day {d}</strong><small>{d > planned ? '기간 밖' : dayLabel(room.start_date, d)}</small>
+                </button>
+              ))}
+            </div>
+            <div className="plan-bar">
+              {places.length > 1 && (
+                <div className="segment" role="group" aria-label="이동 방법">
+                  {MODES.map((m) => <button key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</button>)}
+                </div>
+              )}
+              {/* 아이폰은 누른 순간 바로 초점을 줘야 키보드가 올라옵니다. */}
+              <button className="btn primary small add" onClick={() => flushSync(() => setAdding(true))}><Plus size={16} />장소 추가</button>
+            </div>
           </div>
 
           {places.length > 1 && (
             <div className="plan-tools">
-              <div className="segment" role="group" aria-label="이동 방법">
-                {MODES.map((m) => <button key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</button>)}
-              </div>
               <div className="row">
                 <p className="grow total"><strong>{meters(sum)}</strong> {allReal ? '총 이동거리' : legs.some((l) => l.real) ? '일부 구간은 직선거리' : '직선거리 합계'}</p>
                 {places.length > 2 && <button className="link-btn" onClick={suggest}>짧은 순서 추천</button>}
@@ -155,8 +163,6 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
               </ol>
             </SortableContext>
           </DndContext>
-          {/* 아이폰은 누른 순간 바로 초점을 줘야 키보드가 올라옵니다. */}
-          <button className="btn add" onClick={() => flushSync(() => setAdding(true))}><Plus size={18} />장소 추가</button>
         </section>
       )}
 

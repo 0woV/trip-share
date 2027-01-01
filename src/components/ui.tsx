@@ -55,6 +55,28 @@ export function Dialog({ title, onClose, children, full }: { title: string; onCl
     ;(d.querySelector<HTMLElement>('[data-focus]') ?? d).focus()
     return () => d.close()
   }, [])
+  // 휴대폰 키보드는 화면 크기를 줄이지 않고 위에 덮입니다. 실제로 보이는 영역을 재서 창을 키보드 바로 위에 붙입니다.
+  useLayoutEffect(() => {
+    const d = ref.current!, vv = window.visualViewport
+    if (!vv) return
+    const place = () => {
+      const open = vv.scale < 1.05 && document.documentElement.clientHeight - vv.height > 120
+      d.toggleAttribute('data-keyboard', open)
+      if (!open) return
+      d.style.setProperty('--seen-bottom', `${vv.offsetTop + vv.height}px`)
+      d.style.setProperty('--seen-height', `${vv.height}px`)
+      // 창이 길면 쓰고 있는 칸이 보이도록 창 안에서만 움직입니다.
+      const el = document.activeElement
+      if (!el || el === d || !d.contains(el)) return
+      const a = el.getBoundingClientRect(), b = d.getBoundingClientRect()
+      if (a.bottom > b.bottom - 12) d.scrollTop += a.bottom - b.bottom + 12
+      else if (a.top < b.top + 12) d.scrollTop -= b.top + 12 - a.top
+    }
+    place()
+    vv.addEventListener('resize', place)
+    vv.addEventListener('scroll', place)
+    return () => { vv.removeEventListener('resize', place); vv.removeEventListener('scroll', place) }
+  }, [])
   return (
     <dialog ref={ref} tabIndex={-1} className={full ? 'dialog full' : 'dialog'} aria-label={title}
       onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose() } }}

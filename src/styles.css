@@ -562,15 +562,29 @@ input[type='date']::-webkit-date-and-time-value {
 .plan {
   padding-top: 0;
 }
-.days-bar {
-  display: flex;
-  gap: 1.5rem;
-  overflow-x: auto;
+/* 날짜, 이동 방법, 장소 추가는 목록을 내려도 위에 남습니다. */
+.plan-head {
   position: sticky;
   top: 0;
   z-index: 3;
   background: var(--ground);
-  margin-inline: -1.25rem;
+  margin: 0 -1.25rem -0.75rem;
+}
+.plan-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0 1.25rem;
+}
+.plan-bar .btn {
+  flex: none;
+  margin-left: auto;
+}
+.days-bar {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
   padding: 0.5rem 1.25rem 0;
   border-bottom: 1px solid var(--rule);
   scrollbar-width: none;
@@ -599,10 +613,11 @@ input[type='date']::-webkit-date-and-time-value {
   display: grid;
   gap: 0.25rem;
 }
-.plan-tools .segment {
+.plan-bar .segment {
   border: 0;
+  gap: 1rem;
 }
-.plan-tools .segment button {
+.plan-bar .segment button {
   min-height: 40px;
   margin: 0;
   font-size: 0.875rem;
@@ -621,6 +636,7 @@ input[type='date']::-webkit-date-and-time-value {
 }
 .stop {
   position: relative;
+  scroll-margin-top: 124px;
   padding: 0 0 0.25rem 42px;
   background: var(--ground);
 }
@@ -724,9 +740,6 @@ input[type='date']::-webkit-date-and-time-value {
 }
 .stop[data-moving='true']::before {
   display: none;
-}
-.btn.add {
-  min-height: 50px;
 }
 
 /* 메모 */
@@ -1043,6 +1056,17 @@ input[type='search'] {
   }
 }
 
+/* 키보드가 올라온 동안: 창 아래쪽을 키보드 바로 위에 맞춥니다. */
+.dialog[data-keyboard] {
+  inset: var(--seen-bottom) 0 auto;
+  translate: 0 -100%;
+  margin: 0 auto;
+  max-height: calc(var(--seen-height) - 0.5rem);
+}
+.dialog[data-keyboard] .dialog-body {
+  padding-bottom: 0.875rem;
+}
+
 @media (min-width: 860px) {
   /* 처음 화면: 왼쪽 풍경, 오른쪽 입력 */
   .home {
@@ -1116,6 +1140,10 @@ input[type='search'] {
 }
 
 @media (max-height: 480px) and (max-width: 859px) {
+  /* 가로로 눕히면 목록이 좁아 고정하지 않습니다. */
+  .plan-head {
+    position: static;
+  }
   .room[data-tab='plan'] {
     grid-template-rows: auto auto 25dvh minmax(0, 1fr) auto;
   }
