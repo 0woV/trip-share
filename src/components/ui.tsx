@@ -68,9 +68,9 @@ export function Dialog({ title, onClose, children, full }: { title: string; onCl
       // 창이 길면 쓰고 있는 칸이 보이도록 창 안에서만 움직입니다.
       const el = document.activeElement
       if (!el || el === d || !d.contains(el)) return
-      const a = el.getBoundingClientRect(), b = d.getBoundingClientRect()
-      if (a.bottom > b.bottom - 12) d.scrollTop += a.bottom - b.bottom + 12
-      else if (a.top < b.top + 12) d.scrollTop -= b.top + 12 - a.top
+      const a = el.getBoundingClientRect(), top = d.getBoundingClientRect().top, bottom = vv.offsetTop + vv.height
+      if (a.bottom > bottom - 12) d.scrollTop += a.bottom - bottom + 12
+      else if (a.top < top + 12) d.scrollTop -= top + 12 - a.top
     }
     place()
     vv.addEventListener('resize', place)

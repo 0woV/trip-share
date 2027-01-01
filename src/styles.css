@@ -1056,12 +1056,14 @@ input[type='search'] {
   }
 }
 
-/* 키보드가 올라온 동안: 창 아래쪽을 키보드 바로 위에 맞춥니다. */
+/* 키보드가 올라온 동안: 내용은 키보드 바로 위에 두고, 창 바탕은 둥근 키보드 뒤로 화면 끝까지 잇습니다. */
 .dialog[data-keyboard] {
+  --under: 100vh;
   inset: var(--seen-bottom) 0 auto;
-  translate: 0 -100%;
+  translate: 0 calc(var(--under) - 100%);
   margin: 0 auto;
-  max-height: calc(var(--seen-height) - 0.5rem);
+  padding-bottom: var(--under);
+  max-height: calc(var(--seen-height) - 0.5rem + var(--under));
 }
 .dialog[data-keyboard] .dialog-body {
   padding-bottom: 0.875rem;
