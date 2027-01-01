@@ -3,6 +3,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mj
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { useEffect, useRef, useState } from 'react'
 import { backend } from '../lib/backend'
+import { isPrivate, privateUrl } from '../lib/privateFiles'
 import type { TripFile } from '../lib/types'
 import { Dialog } from './ui'
 
@@ -17,8 +18,14 @@ export default function FileViewer({ file, onClose }: { file: TripFile; onClose:
 
   useEffect(() => {
     let live = true
-    backend.fileUrl(file).then((u) => { if (live) setUrl(u) }, (e: Error) => { if (live) setStatus(e.message) })
-    return () => { live = false }
+    let local = ''
+    const get = isPrivate(file) ? privateUrl(file).then((u) => {
+      if (live) local = u
+      else URL.revokeObjectURL(u)
+      return u
+    }) : backend.fileUrl(file)
+    get.then((u) => { if (live) setUrl(u) }, (e: Error) => { if (live) setStatus(e.message) })
+    return () => { live = false; if (local) URL.revokeObjectURL(local) }
   }, [file])
 
   // 휴대폰 브라우저는 화면 안에 PDF를 띄우지 못하는 경우가 많아 직접 그립니다.

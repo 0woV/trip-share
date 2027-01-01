@@ -1,6 +1,7 @@
-import { ArrowLeft, FileText, Folder as FolderIcon, FolderPlus, Image, MoreHorizontal, Search, Upload } from 'lucide-react'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { ArrowLeft, FileText, Folder as FolderIcon, FolderPlus, Image, Lock, MoreHorizontal, Search, Upload } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { backend } from '../lib/backend'
+import { addPrivate, deletePrivate, isPrivate, listPrivate, PRIVATE, renamePrivate } from '../lib/privateFiles'
 import type { Folder, TripFile } from '../lib/types'
 import type { RoomProps } from './Room'
 import { confirm, Dialog, Form, text, toast, toastError } from './ui'
@@ -19,12 +20,18 @@ export function Files({ data, me, act }: RoomProps) {
   const [editFile, setEditFile] = useState<TripFile | null>(null)
   const [editFolder, setEditFolder] = useState<Folder | 'new' | null>(null)
   const [busy, setBusy] = useState('')
+  // '나만 보기' 파일은 서버에 없으므로 따로 읽습니다. null이면 읽지 못한 상태입니다.
+  const [mine, setMine] = useState<TripFile[] | null>([])
+  const loadMine = () => listPrivate().then(setMine, () => setMine(null))
+  useEffect(() => { void loadMine() }, [])
+  const secret = folderId === PRIVATE
   const input = useRef<HTMLInputElement>(null)
 
   const folder = data.folders.find((f) => f.id === folderId) ?? null
   const q = query.trim().toLowerCase()
   const files = q
-    ? data.files.filter((f) => f.name.toLowerCase().includes(q))
+    ? [...(mine ?? []), ...data.files].filter((f) => f.name.toLowerCase().includes(q))
+    : secret ? mine ?? []
     : data.files.filter((f) => f.folder_id === (folder?.id ?? null))
 
   const upload = async (list: File[]) => {
@@ -36,12 +43,14 @@ export function Files({ data, me, act }: RoomProps) {
     let done = 0
     try {
       for (const { file, mime } of good) {
-        setBusy(`올리는 중 ${++done}/${good.length}`)
-        await backend.uploadFile(roomId, folder?.id ?? null, file, mime, me)
+        setBusy(`${secret ? '저장' : '올리는'} 중 ${++done}/${good.length}`)
+        if (secret) await addPrivate(file, mime)
+        else await backend.uploadFile(roomId, folder?.id ?? null, file, mime, me)
       }
     } catch (e) { toastError(e) }
     setBusy('')
-    if (good.length) await act(async () => {})
+    if (secret) await loadMine()
+    else if (good.length) await act(async () => {})
   }
 
   return (
@@ -49,7 +58,12 @@ export function Files({ data, me, act }: RoomProps) {
       <label className="search"><Search size={17} aria-hidden /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="파일 이름으로 찾기" aria-label="파일 이름으로 찾기" /></label>
 
       <div className="row files-bar">
-        {folder && !q ? (
+        {secret && !q ? (
+          <>
+            <button className="icon-btn" aria-label="폴더 목록으로" onClick={() => setFolderId(null)}><ArrowLeft size={20} /></button>
+            <h2 className="grow">나만 보기</h2>
+          </>
+        ) : folder && !q ? (
           <>
             <button className="icon-btn" aria-label="폴더 목록으로" onClick={() => setFolderId(null)}><ArrowLeft size={20} /></button>
             <h2 className="grow">{folder.name}</h2>
@@ -61,7 +75,7 @@ export function Files({ data, me, act }: RoomProps) {
             {!q && <button className="btn small" onClick={() => setEditFolder('new')}><FolderPlus size={16} />새 폴더</button>}
           </>
         )}
-        {!q && <button className="btn small primary" disabled={Boolean(busy)} onClick={() => input.current?.click()}><Upload size={16} />{busy || '파일 올리기'}</button>}
+        {!q && <button className="btn small primary" disabled={Boolean(busy)} onClick={() => input.current?.click()}><Upload size={16} />{busy || (secret ? '이 기기에 저장' : '파일 올리기')}</button>}
         <input ref={input} type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => {
           const list = [...(e.target.files ?? [])]
           e.target.value = ''
@@ -69,8 +83,13 @@ export function Files({ data, me, act }: RoomProps) {
         }} />
       </div>
 
-      {!folder && !q && data.folders.length > 0 && (
+      {secret && !q && <p className="hint">서버에 올리지 않고 이 기기의 이 브라우저에만 저장해요. 친구에게는 안 보이고, 내 모든 여행에서 보여요. 방문 기록을 지우거나 오래 안 들어오면 사라질 수 있으니 원본은 꼭 따로 보관하세요.</p>}
+
+      {!folder && !secret && !q && (
         <ul className="folders">
+          <li><button onClick={() => setFolderId(PRIVATE)}>
+            <Lock size={22} aria-hidden /><strong>나만 보기</strong><small>{mine ? `${mine.length}개 · ` : ''}이 기기에만</small>
+          </button></li>
           {data.folders.map((f) => (
             <li key={f.id}><button onClick={() => setFolderId(f.id)}>
               <FolderIcon size={22} aria-hidden /><strong>{f.name}</strong><small>{data.files.filter((x) => x.folder_id === f.id).length}개</small>
@@ -81,20 +100,20 @@ export function Files({ data, me, act }: RoomProps) {
 
       {files.length > 0 && (
         <ul className="files">
-          {!folder && !q && <li className="files-label">폴더에 넣지 않은 파일</li>}
+          {!folder && !secret && !q && <li className="files-label">폴더에 넣지 않은 파일</li>}
           {files.map((f) => (
             <li key={f.id}>
               <button className="file" onClick={() => setOpen(f)}>
                 {f.mime === 'application/pdf' ? <FileText size={22} aria-hidden /> : <Image size={22} aria-hidden />}
-                <span><strong>{f.name}</strong><small>{q && `${data.folders.find((x) => x.id === f.folder_id)?.name ?? '미분류'} · `}{sizeLabel(f.size)} · {f.uploader}</small></span>
+                <span><strong>{f.name}</strong><small>{q && `${isPrivate(f) ? '나만 보기' : data.folders.find((x) => x.id === f.folder_id)?.name ?? '미분류'} · `}{sizeLabel(f.size)}{f.uploader && ` · ${f.uploader}`}</small></span>
               </button>
               <button className="icon-btn" aria-label={`${f.name} 관리`} onClick={() => setEditFile(f)}><MoreHorizontal size={20} /></button>
             </li>
           ))}
         </ul>
       )}
-      {files.length === 0 && (q || folder || data.folders.length === 0) && (
-        <p className="empty">{q ? '이름이 맞는 파일이 없어요.' : folder ? '빈 폴더예요. 항공권이나 입장권을 올려 두세요.' : '폴더를 만들고 티켓과 항공권을 모아 두세요.'}</p>
+      {files.length === 0 && (q || folder || secret || data.folders.length === 0) && (
+        <p className="empty">{q ? '이름이 맞는 파일이 없어요.' : secret ? (mine ? '아직 저장한 파일이 없어요.' : '이 기기에 저장한 파일을 읽지 못했어요. 시크릿 창이라면 일반 창에서 열어 보세요.') : folder ? '빈 폴더예요. 항공권이나 입장권을 올려 두세요.' : '폴더를 만들고 티켓과 항공권을 모아 두세요.'}</p>
       )}
 
       {editFolder && (
@@ -119,16 +138,26 @@ export function Files({ data, me, act }: RoomProps) {
           <Form onSubmit={async (d) => {
             const name = text(d, 'name')
             if (!name) return
-            if (await act(() => backend.updateFile(roomId, editFile.id, { name, folder_id: text(d, 'folder') || null }))) setEditFile(null)
+            if (isPrivate(editFile)) {
+              await renamePrivate(editFile.id, name)
+              await loadMine()
+              setEditFile(null)
+            } else if (await act(() => backend.updateFile(roomId, editFile.id, { name, folder_id: text(d, 'folder') || null }))) setEditFile(null)
           }}>
             <label>파일 이름<input name="name" required maxLength={200} defaultValue={editFile.name} /></label>
-            <label>폴더<select name="folder" defaultValue={editFile.folder_id ?? ''}>
+            {!isPrivate(editFile) && <label>폴더<select name="folder" defaultValue={editFile.folder_id ?? ''}>
               <option value="">폴더 없음</option>
               {data.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select></label>
+            </select></label>}
             <button className="btn primary big">저장</button>
           </Form>
           <button className="btn danger-text" onClick={async () => {
+            if (isPrivate(editFile)) {
+              if (!await confirm(`'${editFile.name}' 파일을 이 기기에서 삭제할까요? 되돌릴 수 없어요.`, '파일 삭제', true)) return
+              try { await deletePrivate(editFile.id); setEditFile(null) } catch (e) { toastError(e) }
+              await loadMine()
+              return
+            }
             if (!await confirm(`'${editFile.name}' 파일을 삭제할까요? 모두에게서 사라지고 되돌릴 수 없어요.`, '파일 삭제', true)) return
             if (await act(() => backend.deleteFile(editFile))) setEditFile(null)
           }}>파일 삭제</button>

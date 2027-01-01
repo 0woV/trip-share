@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { backend } from '../lib/backend'
+import { movePrivate } from '../lib/privateFiles'
 import { confirm, Dialog, Form, text, toast, toastError } from './ui'
 
 export interface AccountInfo {
@@ -15,7 +16,12 @@ export interface AccountInfo {
 export async function submitAccount(d: FormData, mode: 'up' | 'in') {
   const mail = text(d, 'email'), password = String(d.get('password') ?? '')
   if (mode === 'up' && password !== String(d.get('again') ?? '')) throw new Error('비밀번호가 서로 달라요. 다시 확인해 주세요.')
-  await (mode === 'up' ? backend.signUp(mail, password) : backend.signIn(mail, password))
+  if (mode === 'up') return backend.signUp(mail, password)
+  const before = await backend.init(), guest = !await backend.email()
+  await backend.signIn(mail, password)
+  const after = await backend.init()
+  // '나만 보기' 파일을 못 옮겨도 로그인은 끝났으므로 알리기만 합니다.
+  if (guest && before !== after) await movePrivate(before, after).catch(() => toast('로그인했지만 나만 보기 파일은 옮기지 못했어요.'))
 }
 
 export function AccountFields({ mode }: { mode: 'up' | 'in' }) {
