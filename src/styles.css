@@ -657,13 +657,17 @@ input[type='date']::-webkit-date-and-time-value {
 .stop-main .icon-btn {
   width: 40px;
 }
-.stop-link {
+.stop-text {
   min-width: 0;
+}
+.stop-link {
+  width: 100%;
   display: grid;
   gap: 1px;
-  padding: 0.5rem 0.25rem;
+  padding: 0.5rem 0.25rem 0.125rem;
+  background: none;
   color: inherit;
-  text-decoration: none;
+  text-align: left;
   border-radius: 6px;
 }
 .stop-link:hover strong {
@@ -683,7 +687,13 @@ input[type='date']::-webkit-date-and-time-value {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--line);
-  margin-top: 0.125rem;
+  min-height: 36px;
+  padding: 0 0.75rem 0 0.25rem;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.go:hover {
+  text-decoration: underline;
 }
 .grip {
   touch-action: none;

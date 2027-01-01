@@ -40,6 +40,8 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
 
   const [mode, setMode] = useState<Mode>('WALKING')
   const [selected, setSelected] = useState<string | null>(null)
+  // 같은 장소를 다시 눌러도 지도가 핀으로 돌아가게 누른 횟수를 셉니다.
+  const [zoomed, setZoomed] = useState(0)
   const [adding, setAdding] = useState(false)
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null)
@@ -113,7 +115,7 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
   return (
     <>
       <div className="map-area">
-        <MapView places={places} fallback={near} color={LINES} selected={selected} onSelect={select}
+        <MapView places={places} fallback={near} color={LINES} selected={selected} zoomed={zoomed} onSelect={select}
           picking={picking} onPick={(lat, lng) => { setPicking(false); setKind(''); setPicked({ lat, lng }) }} />
         {picking && <div className="pick-bar">지도에서 추가할 곳을 누르세요<button className="btn small" onClick={() => setPicking(false)}>취소</button></div>}
       </div>
@@ -147,7 +149,7 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
               <ol key={day} className="stops" data-dragging={dragging}>
                 {places.map((p, i) => (
                   <Stop key={p.id} place={p} n={i + 1} leg={legs[i]} mode={mode} selected={p.id === selected}
-                    onFocus={() => setSelected(p.id)} onEdit={() => { setKind(p.kind ?? ''); setEditing(p) }} />
+                    onFocus={() => { setSelected(p.id); setZoomed((c) => c + 1) }} onEdit={() => { setKind(p.kind ?? ''); setEditing(p) }} />
                 ))}
               </ol>
             </SortableContext>
@@ -213,12 +215,14 @@ function Stop({ place, n, leg, mode, selected, onFocus, onEdit }: {
       style={{ transform: CSS.Translate.toString(transform), transition }}>
       <button className="stop-no" onClick={onFocus} aria-label={`${place.name} 지도에서 보기`}>{n}</button>
       <div className="stop-main">
-        <a href={directionsUrl(place, mode)} target="_blank" rel="noreferrer" className="stop-link">
+        <div className="stop-text">
+        <button className="stop-link" onClick={onFocus} title="지도에서 보기">
           <strong>{place.kind && <span role="img" aria-label={kindLabel(place.kind)}>{kindIcon(place.kind)} </span>}{place.name}</strong>
           <span className="addr">{place.address}</span>
           {place.note && <span className="note">{place.note}</span>}
-          <span className="go"><Navigation size={13} aria-hidden />현 위치에서 길찾기</span>
-        </a>
+        </button>
+        <a href={directionsUrl(place, mode)} target="_blank" rel="noreferrer" className="go" aria-label={`현 위치에서 ${place.name} 길찾기`}><Navigation size={13} aria-hidden />현 위치에서 길찾기</a>
+        </div>
         <a href={placeUrl(place)} target="_blank" rel="noreferrer" className="icon-btn" title="구글맵에서 보기" aria-label={`${place.name} 구글맵에서 보기`}><MapIcon size={17} /></a>
         <button className="icon-btn" onClick={onEdit} aria-label={`${place.name} 수정`}><Pencil size={17} /></button>
         <button className="icon-btn grip" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`${place.name} 순서 바꾸기`}><GripVertical size={19} /></button>

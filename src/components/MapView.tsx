@@ -9,6 +9,8 @@ interface Props {
   fallback?: { lat: number; lng: number }
   color: string
   selected: string | null
+  /** 목록에서 장소를 누를 때마다 커지는 수. 바뀌면 고른 핀으로 확대합니다. */
+  zoomed: number
   onSelect: (id: string) => void
   picking: boolean
   onPick: (lat: number, lng: number) => void
@@ -33,7 +35,7 @@ function pinElement(p: Place, n: number, on: boolean, onSelect: (id: string) => 
   return el
 }
 
-function GoogleMap({ places, fallback, color, selected, onSelect, picking, onPick }: Props) {
+function GoogleMap({ places, fallback, color, selected, zoomed, onSelect, picking, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<google.maps.Map | null>(null)
   const [error, setError] = useState('')
@@ -114,6 +116,14 @@ function GoogleMap({ places, fallback, color, selected, onSelect, picking, onPic
     if (map && p) map.panTo({ lat: p.lat, lng: p.lng })
     // eslint-disable-next-line
   }, [map, selected])
+
+  useEffect(() => {
+    const p = places.find((x) => x.id === selected)
+    if (!map || !zoomed || !p) return
+    if ((map.getZoom() ?? 0) < 16) map.setZoom(16)
+    map.panTo({ lat: p.lat, lng: p.lng })
+    // eslint-disable-next-line
+  }, [map, zoomed])
 
   useEffect(() => { map?.setOptions({ draggableCursor: picking ? 'crosshair' : undefined }) }, [map, picking])
 
