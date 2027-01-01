@@ -59,9 +59,13 @@ export function Dialog({ title, onClose, children, full }: { title: string; onCl
   useLayoutEffect(() => {
     const d = ref.current!, vv = window.visualViewport
     if (!vv) return
-    const place = () => {
+    let last = '', timers: number[] = []
+    const place = (again = false) => {
       const open = vv.scale < 1.05 && document.documentElement.clientHeight - vv.height > 120
       d.toggleAttribute('data-keyboard', open)
+      const now = open ? `${vv.offsetTop} ${vv.height}` : ''
+      if (now === last && !again) return
+      last = now
       if (!open) return
       d.style.setProperty('--seen-bottom', `${vv.offsetTop + vv.height}px`)
       d.style.setProperty('--seen-height', `${vv.height}px`)
@@ -72,15 +76,34 @@ export function Dialog({ title, onClose, children, full }: { title: string; onCl
       if (a.bottom > bottom - 12) d.scrollTop += a.bottom - bottom + 12
       else if (a.top < top + 12) d.scrollTop -= top + 12 - a.top
     }
+    const moved = () => place()
+    // 아이폰은 키보드가 처음 올라올 때 마지막 크기를 알려주지 않는 경우가 있어 잠깐 더 확인합니다.
+    const watch = () => {
+      timers.forEach(clearTimeout)
+      timers = [150, 350, 700, 1200].map((ms) => window.setTimeout(moved, ms))
+    }
+    const focused = () => { place(true); watch() }
     place()
-    vv.addEventListener('resize', place)
-    vv.addEventListener('scroll', place)
-    return () => { vv.removeEventListener('resize', place); vv.removeEventListener('scroll', place) }
+    watch()
+    vv.addEventListener('resize', moved)
+    vv.addEventListener('scroll', moved)
+    d.addEventListener('focusin', focused)
+    return () => {
+      timers.forEach(clearTimeout)
+      vv.removeEventListener('resize', moved)
+      vv.removeEventListener('scroll', moved)
+      d.removeEventListener('focusin', focused)
+    }
   }, [])
   return (
     <dialog ref={ref} tabIndex={-1} className={full ? 'dialog full' : 'dialog'} aria-label={title}
       onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose() } }}
-      onMouseDown={(e) => { if (e.target === ref.current) onClose() }}>
+      onMouseDown={(e) => {
+        // 창 바깥의 어두운 곳을 눌렀을 때만 닫습니다. 키보드 옆의 흰 바탕도 창의 일부입니다.
+        if (e.target !== ref.current) return
+        const r = ref.current.getBoundingClientRect()
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) onClose()
+      }}>
       <div className="dialog-body">
         <header className="dialog-head">
           <h2>{title}</h2>
