@@ -104,7 +104,7 @@ export function Files({ data, me, act }: RoomProps) {
             if (!name) return
             if (await act(() => editFolder === 'new' ? backend.addFolder(roomId, name) : backend.renameFolder(roomId, editFolder.id, name))) setEditFolder(null)
           }}>
-            <label>폴더 이름<input name="name" required maxLength={40} autoFocus defaultValue={editFolder === 'new' ? '' : editFolder.name} placeholder="예: 항공권" /></label>
+            <label>폴더 이름<input name="name" required maxLength={40} data-focus autoComplete="off" defaultValue={editFolder === 'new' ? '' : editFolder.name} placeholder="예: 항공권" /></label>
             <button className="btn primary big">{editFolder === 'new' ? '만들기' : '저장'}</button>
           </Form>
           {editFolder !== 'new' && <button className="btn danger-text" onClick={async () => {

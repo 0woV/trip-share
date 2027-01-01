@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 /* 작은 전역 저장소: 알림과 확인창 */
 type Confirm = { text: string; action: string; danger?: boolean; resolve: (ok: boolean) => void }
@@ -48,12 +48,11 @@ export function Overlays() {
 
 export function Dialog({ title, onClose, children, full }: { title: string; onClose: () => void; children: ReactNode; full?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current!
-    // 브라우저는 창을 열 때 닫기 버튼에 초점을 줍니다. 입력칸이 원한 초점은 살리고, 없으면 창 자체에 둡니다.
-    const wanted = d.contains(document.activeElement) ? document.activeElement as HTMLElement : d
     if (!d.open) d.showModal()
-    wanted.focus()
+    // 닫혀 있는 창 안에서는 autoFocus가 듣지 않아, 연 다음 data-focus 칸에 초점을 줍니다. 없으면 창 자체에 둡니다.
+    ;(d.querySelector<HTMLElement>('[data-focus]') ?? d).focus()
     return () => d.close()
   }, [])
   return (

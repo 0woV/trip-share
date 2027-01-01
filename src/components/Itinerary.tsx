@@ -3,6 +3,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Map as MapIcon, MapPin, Navigation, Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { backend } from '../lib/backend'
 import { dayCount, dayLabel } from '../lib/dates'
 import { directionsUrl, meters, minutes, pathLength, placeUrl, shortestOrder, type Mode } from '../lib/geo'
@@ -154,7 +155,8 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
               </ol>
             </SortableContext>
           </DndContext>
-          <button className="btn add" onClick={() => setAdding(true)}><Plus size={18} />장소 추가</button>
+          {/* 아이폰은 누른 순간 바로 초점을 줘야 키보드가 올라옵니다. */}
+          <button className="btn add" onClick={() => flushSync(() => setAdding(true))}><Plus size={18} />장소 추가</button>
         </section>
       )}
 
@@ -167,9 +169,9 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
             const ok = await add({ name: text(d, 'name'), address: `${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)}`, ...picked, google_place_id: null }, day, kind, text(d, 'note'))
             if (ok) setPicked(null)
           }}>
-            <label>장소 이름<input name="name" required maxLength={120} autoFocus placeholder="예: 숙소" /></label>
+            <label>장소 이름<input name="name" required maxLength={120} data-focus autoComplete="off" placeholder="예: 숙소" /></label>
             <KindPicker kinds={kinds} value={kind} onChange={setKind} />
-            <label>한 줄 메모<input name="note" maxLength={500} /></label>
+            <label>한 줄 메모<input name="note" maxLength={500} autoComplete="off" /></label>
             <button className="btn primary big">추가</button>
           </Form>
         </Dialog>
@@ -182,9 +184,9 @@ export function Itinerary({ data, act, day, setDay, active, setData }: Props) {
             const patch = { name: text(d, 'name'), note: text(d, 'note'), ...(kind !== (editing.kind ?? '') && { kind }), ...(to !== editing.day && { day: to, position: nextPosition(to) }) }
             if (await act(() => backend.updatePlace(room.id, editing.id, patch))) setEditing(null)
           }}>
-            <label>장소 이름<input name="name" required maxLength={120} defaultValue={editing.name} /></label>
+            <label>장소 이름<input name="name" required maxLength={120} autoComplete="off" defaultValue={editing.name} /></label>
             <KindPicker kinds={kinds} value={kind} onChange={setKind} />
-            <label>한 줄 메모<input name="note" maxLength={500} defaultValue={editing.note} placeholder="예: 11시 예약" /></label>
+            <label>한 줄 메모<input name="note" maxLength={500} autoComplete="off" defaultValue={editing.note} placeholder="예: 11시 예약" /></label>
             <DaySelect days={days} start={room.start_date} value={editing.day} />
             <button className="btn primary big">저장</button>
           </Form>
@@ -259,7 +261,7 @@ function AddPlace({ day, days, start, near, kinds, onAdd, onPick, onClose }: {
     <Dialog title="장소 추가" onClose={onClose}>
       <DaySelect days={days} start={start} value={day} onChange={setTo} />
       <Form className="search-form" onSubmit={(d) => search(text(d, 'q'))}>
-        <input name="q" autoFocus required placeholder="장소 이름이나 주소" aria-label="장소 이름이나 주소" enterKeyHint="search" />
+        <input name="q" type="search" data-focus autoComplete="off" required placeholder="장소 이름이나 주소" aria-label="장소 이름이나 주소" enterKeyHint="search" />
         <button className="btn primary"><Search size={17} />검색</button>
       </Form>
       {results?.length === 0 && <p className="empty">찾은 장소가 없어요. 도시 이름을 붙이거나 현지어로 검색해 보세요.</p>}

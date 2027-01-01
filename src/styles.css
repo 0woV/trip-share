@@ -339,6 +339,12 @@ input[type='date']::-webkit-date-and-time-value {
 .code-input::placeholder {
   letter-spacing: 0;
 }
+.rooms-wait {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  color: var(--sub);
+}
 .room-list {
   margin-top: 0.375rem;
 }
@@ -909,6 +915,10 @@ input[type='date']::-webkit-date-and-time-value {
 }
 .link-btn.danger {
   color: var(--red);
+}
+input[type='search'] {
+  -webkit-appearance: none;
+  appearance: none;
 }
 .search-form fieldset {
   display: flex;

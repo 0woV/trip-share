@@ -12,23 +12,49 @@ const plainCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 export function Home({ invite, account, onOpen }: { account: AccountInfo; invite: string | null; onOpen: (roomId: string) => void }) {
   const [rooms, setRooms] = useState<Room[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [mode, setMode] = useState<'create' | 'join'>(invite ? 'join' : 'create')
   const [start, setStart] = useState(today(14))
   const [end, setEnd] = useState(today(16))
   const nick = localStorage.getItem(NICK) ?? ''
 
-  useEffect(() => {
+  const load = () => {
+    setFailed(false)
     backend.myRooms().then((list) => {
       const joined = invite && list.find((r) => r.code === plainCode(invite))
       if (joined) onOpen(joined.id)
       else setRooms(list)
-    }, (e) => { toastError(e); setRooms([]) })
-    // 처음 열 때와 계정이 바뀔 때만 확인합니다.
-    // eslint-disable-next-line
-  }, [account.uid])
+    }, (e) => { toastError(e); setFailed(true) })
+  }
+  // 처음 열 때와 계정이 바뀔 때만 확인합니다.
+  // eslint-disable-next-line
+  useEffect(load, [account.uid])
 
   const nickname = (
     <label>내 이름<input name="nick" defaultValue={nick} required maxLength={20} placeholder="친구들에게 보일 이름" autoComplete="nickname" /></label>
+  )
+
+  const mine = failed ? (
+    <div className="rooms-wait"><p>내 여행을 불러오지 못했어요. 여행은 그대로 있어요.</p><button className="btn small" onClick={load}>다시 시도</button></div>
+  ) : !rooms ? (
+    !invite && <p className="rooms-wait" role="status">내 여행을 불러오는 중</p>
+  ) : rooms.length > 0 && (
+    <section>
+      <h2>내 여행</h2>
+      <ul className="room-list">
+        {rooms.map((r) => (
+          <li key={r.id}>
+            <button onClick={() => onOpen(r.id)}>
+              <span><strong>{r.title}</strong><small>{rangeLabel(r.start_date, r.end_date)}</small></span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!backend.demo && !account.email && (
+        <p className="guest">지금은 이 브라우저에만 연결돼 있어요. <button className="link-btn" onClick={account.open}>계정 만들기</button></p>
+      )}
+    </section>
   )
 
   return (
@@ -44,7 +70,9 @@ export function Home({ invite, account, onOpen }: { account: AccountInfo; invite
       <div className="home-body">
       {backend.demo && <DemoNote />}
 
-      <section className="start">
+      {!invite && mine}
+      {/* 목록을 받기 전에 만들기 화면만 보이면 여행이 사라진 것처럼 보여서 기다립니다. */}
+      {(invite || rooms || failed) && <section className="start">
         {invite ? <h2>여행에 초대받았어요</h2> : (
           <div className="segment" role="group" aria-label="시작 방법">
             <button aria-pressed={mode === 'create'} onClick={() => setMode('create')}>새 여행 만들기</button>
@@ -64,26 +92,8 @@ export function Home({ invite, account, onOpen }: { account: AccountInfo; invite
         ) : (
           <JoinForm invite={invite} account={account} nickname={nickname} onOpen={onOpen} />
         )}
-      </section>
-
-      {rooms && rooms.length > 0 && (
-        <section>
-          <h2>내 여행</h2>
-          <ul className="room-list">
-            {rooms.map((r) => (
-              <li key={r.id}>
-                <button onClick={() => onOpen(r.id)}>
-                  <span><strong>{r.title}</strong><small>{rangeLabel(r.start_date, r.end_date)}</small></span>
-                  <ChevronRight size={18} aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!backend.demo && !account.email && (
-            <p className="guest">지금은 이 브라우저에만 연결돼 있어요. <button className="link-btn" onClick={account.open}>계정 만들기</button></p>
-          )}
-        </section>
-      )}
+      </section>}
+      {invite && mine}
       </div>
     </main>
   )
