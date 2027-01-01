@@ -41,5 +41,6 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   plugins: [react(), pdfAssets(), cleanDist()],
   server: { port: 5173 },
-  build: { emptyOutDir: false, chunkSizeWarningLimit: 600 },
+  // 아이콘은 작아도 파일로 내보냅니다. 그림이 바뀌면 파일 이름도 바뀌어 브라우저가 새 그림을 받습니다.
+  build: { emptyOutDir: false, assetsInlineLimit: (file) => file.endsWith('cat.png') ? false : undefined, chunkSizeWarningLimit: 600 },
 })
